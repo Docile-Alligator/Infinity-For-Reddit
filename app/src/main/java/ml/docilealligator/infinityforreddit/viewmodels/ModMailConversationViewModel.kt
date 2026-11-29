@@ -110,11 +110,15 @@ class ModMailConversationViewModel(
 
     fun readConversation(
         conversation: Conversation,
-        repository: ModMailConversationRepository
+        repository: ModMailConversationRepository,
+        shouldUpdateState: Boolean = false
     ) {
         viewModelScope.launch {
             try {
-                executeModConversationAction(conversation, ModConversationAction.READ, repository, true)
+                executeModConversationAction(conversation, ModConversationAction.READ, repository, shouldUpdateState)
+                if (!shouldUpdateState) {
+                    conversation.isRead = true
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
