@@ -1596,7 +1596,8 @@ class ModMailActivity : BaseActivity() {
                                 conversationViewModel.executeModConversationAction(
                                     it,
                                     if (it.isRead) ModConversationAction.UNREAD else ModConversationAction.READ,
-                                    getRepository(page)
+                                    getRepository(page),
+                                    true
                                 )
 
                                 Toast.makeText(
@@ -1604,8 +1605,6 @@ class ModMailActivity : BaseActivity() {
                                     getString(if (it.isRead) R.string.unread else R.string.read),
                                     Toast.LENGTH_SHORT
                                 ).show()
-
-                                it.isRead = !it.isRead
                             } catch (e: Exception) {
                                 if (e is CancellationException) {
                                     throw e
@@ -1905,6 +1904,8 @@ class ModMailActivity : BaseActivity() {
                 modifier = Modifier.padding(top = 16.dp)
             )
         }
+        /*key(conversation.isRead) {
+        }*/
     }
 
     @Composable

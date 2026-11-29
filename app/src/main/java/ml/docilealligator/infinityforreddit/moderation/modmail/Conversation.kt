@@ -1,6 +1,9 @@
 package ml.docilealligator.infinityforreddit.moderation.modmail
 
 import android.os.Parcelable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.room.Ignore
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
@@ -81,6 +84,7 @@ data class Conversation(
         }
 
         return other.id == id && other.modMailItems == modMailItems && other.isUpdated == isUpdated
+                && other.isRead == isRead && other.isArchived == isArchived && other.isHighlighted == isHighlighted
     }
 
     companion object {

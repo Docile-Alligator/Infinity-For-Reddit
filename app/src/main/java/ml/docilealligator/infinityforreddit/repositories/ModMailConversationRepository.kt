@@ -1,12 +1,15 @@
 package ml.docilealligator.infinityforreddit.repositories
 
 import android.content.SharedPreferences
+import android.util.Log
+import androidx.compose.runtime.ShouldPauseCallback
 import androidx.paging.LoadState
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import ml.docilealligator.infinityforreddit.state.DataLoadState
 import ml.docilealligator.infinityforreddit.apis.RedditAPIKt
@@ -237,12 +240,32 @@ class ModMailConversationRepository(
 
     suspend fun executeModConversationAction(
         conversation: Conversation,
-        modConversationAction: ModConversationAction
+        modConversationAction: ModConversationAction,
+        shouldUpdateState: Boolean
     ) {
         conversation.id?.let { id ->
             Conversation.executeAction(
                 oauthRetrofit, accessToken, id, modConversationAction
             )
+
+            if (shouldUpdateState) {
+                _conversations.update { items ->
+                    items?.map {
+                        if (it.id == id) {
+                            when (modConversationAction) {
+                                ModConversationAction.ARCHIVE -> it.copy(isArchived = !it.isArchived)
+                                ModConversationAction.UNARCHIVE -> it.copy(isArchived = !it.isArchived)
+                                ModConversationAction.HIGHLIGHT -> it.copy(isHighlighted = it.isHighlighted?.let { !it })
+                                ModConversationAction.UNHIGHLIGHT -> it.copy(isHighlighted = it.isHighlighted?.let { !it })
+                                ModConversationAction.READ -> it.copy(isRead = !it.isRead)
+                                ModConversationAction.UNREAD -> it.copy(isRead = !it.isRead)
+                            }
+                        } else {
+                            it
+                        }
+                    }
+                }
+            }
         }
     }
 
