@@ -1679,10 +1679,12 @@ class ModMailActivity : BaseActivity() {
                                         )
                                     }
 
-                                    conversationViewModel.readConversation(
-                                        it[index],
-                                        getRepository(page)
-                                    )
+                                    if (!it[index].isRead) {
+                                        conversationViewModel.readConversation(
+                                            it[index],
+                                            getRepository(page)
+                                        )
+                                    }
                                 },
                                 onItemLongClick = { conversation ->
                                     onConversationLongClick(conversation)
