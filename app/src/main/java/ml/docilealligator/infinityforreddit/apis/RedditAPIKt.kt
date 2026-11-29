@@ -398,4 +398,9 @@ interface RedditAPIKt {
         @HeaderMap headers: Map<String, String>,
         @Query("after") after: String?
     ): Response<String>
+
+    @GET("/api/mod/conversations/subreddits?raw_json=1")
+    suspend fun getModMailSubreddits(
+        @HeaderMap headers: Map<String, String>
+    ): Response<String>
 }

@@ -15,10 +15,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
+import ml.docilealligator.infinityforreddit.moderation.modmail.ModMailSubreddit
+import ml.docilealligator.infinityforreddit.moderation.modmail.fetchModMailSubreddits
 import ml.docilealligator.infinityforreddit.repositories.ModMailConversationRepository
 import ml.docilealligator.infinityforreddit.result.AppResult
-import ml.docilealligator.infinityforreddit.subreddit.SubredditData
-import ml.docilealligator.infinityforreddit.subreddit.fetchAllSubredditListingData
 import ml.docilealligator.infinityforreddit.user.UserData
 import ml.docilealligator.infinityforreddit.user.fetchUserData
 import retrofit2.Retrofit
@@ -39,8 +39,8 @@ class ModMailConversationViewModel(
     private val _userDataMap = MutableStateFlow<Map<String, UserData>>(emptyMap())
     val userDataMap = _userDataMap.asStateFlow()
 
-    private val _moderatedSubreddits = MutableStateFlow<List<SubredditData>?>(null)
-    val moderatedSubreddits = _moderatedSubreddits.asStateFlow()
+    private val _modMailSubreddits = MutableStateFlow<List<ModMailSubreddit>?>(null)
+    val modMailSubreddits = _modMailSubreddits.asStateFlow()
 
     private val _unselectedSubreddits = MutableStateFlow<Set<String>>(mutableSetOf())
     val unselectedSubreddits = _unselectedSubreddits.asStateFlow()
@@ -191,16 +191,17 @@ class ModMailConversationViewModel(
 
                 try {
                     when (
-                        val result = fetchAllSubredditListingData(
+                        /*val result = fetchAllSubredditListingData(
                             retrofit = null,
                             oauthRetrofit = oauthRetrofit,
                             accessToken = accessToken,
                             accountName = accountName,
                             nsfw = true
-                        )
+                        )*/
+                        val result = fetchModMailSubreddits(oauthRetrofit, accessToken)
                     ) {
-                        is AppResult.Success<List<SubredditData>> -> {
-                            _moderatedSubreddits.value = result.data
+                        is AppResult.Success<List<ModMailSubreddit>> -> {
+                            _modMailSubreddits.value = result.data
                         }
 
                         is AppResult.Error<*> -> {
@@ -243,7 +244,7 @@ class ModMailConversationViewModel(
         }
 
         var result = ""
-        _moderatedSubreddits.value?.filter {
+        _modMailSubreddits.value?.filter {
             !_unselectedSubreddits.value.contains(it.id)
         }?.forEach {
             result = result + "," + it.name

@@ -1,21 +1,16 @@
 package ml.docilealligator.infinityforreddit.subreddit
 
-import android.os.Handler
 import androidx.annotation.WorkerThread
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ml.docilealligator.infinityforreddit.account.Account
 import ml.docilealligator.infinityforreddit.apis.RedditAPIKt
-import ml.docilealligator.infinityforreddit.result.APIError
 import ml.docilealligator.infinityforreddit.result.AppResult
-import ml.docilealligator.infinityforreddit.subreddit.FetchSubredditData.FetchSubredditListingDataListener
 import ml.docilealligator.infinityforreddit.utils.APIUtils
 import ml.docilealligator.infinityforreddit.utils.JSONUtils
-import org.json.JSONException
 import org.json.JSONObject
 import retrofit2.Retrofit
-import java.io.IOException
 
 suspend fun fetchAllSubredditListingData(
     retrofit: Retrofit?,

@@ -465,13 +465,13 @@ class ModMailActivity : BaseActivity() {
                         }
 
                         if (showSelectSubredditsSheet) {
-                            val moderatedSubreddits by conversationViewModel.moderatedSubreddits.collectAsStateWithLifecycle()
+                            val modMailSubreddits by conversationViewModel.modMailSubreddits.collectAsStateWithLifecycle()
                             val unselectedSubreddits by conversationViewModel.unselectedSubreddits.collectAsStateWithLifecycle()
                             val allSubredditsSelected by conversationViewModel.allSubredditsSelected.collectAsStateWithLifecycle()
                             val isLoadingModeratedSubreddits by conversationViewModel.isLoadingModeratedSubreddits.collectAsStateWithLifecycle()
 
                             LaunchedEffect(Unit) {
-                                if (moderatedSubreddits == null) {
+                                if (modMailSubreddits == null) {
                                     conversationViewModel.loadModeratedSubreddits()
                                 }
                             }
@@ -506,12 +506,12 @@ class ModMailActivity : BaseActivity() {
                                                 CustomCircularWavyProgressIndicator(
                                                     modifier = Modifier
                                                         .size(20.dp)
-                                                        .alpha(if (isLoadingModeratedSubreddits && moderatedSubreddits != null) 1f else 0f)
+                                                        .alpha(if (isLoadingModeratedSubreddits && modMailSubreddits != null) 1f else 0f)
                                                 )
 
                                                 CustomPositiveTextButton(
                                                     stringResId = R.string.refresh,
-                                                    modifier = Modifier.alpha(if (!isLoadingModeratedSubreddits && moderatedSubreddits != null) 1f else 0f)
+                                                    modifier = Modifier.alpha(if (!isLoadingModeratedSubreddits && modMailSubreddits != null) 1f else 0f)
                                                 ) {
                                                     conversationViewModel.loadModeratedSubreddits()
                                                 }
@@ -530,7 +530,7 @@ class ModMailActivity : BaseActivity() {
                                         }
                                     }
 
-                                    moderatedSubreddits?.let {
+                                    modMailSubreddits?.let {
                                         items(
                                             count = it.size,
                                             contentType = { _ -> 1 },
@@ -550,7 +550,7 @@ class ModMailActivity : BaseActivity() {
                                                 GlideImage(
                                                     modifier = Modifier
                                                         .size(36.dp),
-                                                    model = it[index].iconUrl,
+                                                    model = it[index].communityIcon,
                                                     failure = placeholder(R.drawable.subreddit_default_icon),
                                                     contentDescription = stringResource(R.string.content_description_subreddit_icon)
                                                 ) {
@@ -1872,7 +1872,6 @@ class ModMailActivity : BaseActivity() {
                             .size(8.dp)
                             .clip(CircleShape)
                             .background(Color(LocalAppTheme.current.colorAccent))
-
                     )
                 }
             }
