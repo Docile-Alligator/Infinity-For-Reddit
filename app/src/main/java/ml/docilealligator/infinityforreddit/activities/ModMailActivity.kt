@@ -1815,7 +1815,6 @@ class ModMailActivity : BaseActivity() {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(if (!conversation.isRead) Color(LocalAppTheme.current.unreadMessageBackgroundColor) else Color.Transparent)
                 .clickable { onItemClick(conversation) }
                 .combinedClickable(
                     onClick = { onItemClick(conversation) },
@@ -1826,7 +1825,10 @@ class ModMailActivity : BaseActivity() {
                 )
                 .padding(top = 16.dp)
         ) {
-            Row(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 conversation.owner?.displayName?.let {
                     SubredditText(
                         it,
@@ -1861,6 +1863,17 @@ class ModMailActivity : BaseActivity() {
                     )
                 } else {
                     Spacer(modifier = Modifier.weight(1f))
+                }
+
+                if (!conversation.isRead) {
+                    Box(
+                        modifier = Modifier
+                            .padding(end = 16.dp)
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(Color(LocalAppTheme.current.colorAccent))
+
+                    )
                 }
             }
 
@@ -1906,8 +1919,6 @@ class ModMailActivity : BaseActivity() {
                 modifier = Modifier.padding(top = 16.dp)
             )
         }
-        /*key(conversation.isRead) {
-        }*/
     }
 
     @Composable
