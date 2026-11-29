@@ -1,7 +1,7 @@
 package ml.docilealligator.infinityforreddit.moderation.modmail
 
-import androidx.annotation.WorkerThread
 import com.google.gson.Gson
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CancellationException
@@ -9,12 +9,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ml.docilealligator.infinityforreddit.apis.RedditAPIKt
 import ml.docilealligator.infinityforreddit.result.AppResult
-import ml.docilealligator.infinityforreddit.subreddit.ParseSubredditData
-import ml.docilealligator.infinityforreddit.subreddit.ParseSubredditData.parseSubredditListingDataSync
-import ml.docilealligator.infinityforreddit.subreddit.SubredditData
 import ml.docilealligator.infinityforreddit.utils.APIUtils
 import ml.docilealligator.infinityforreddit.utils.JSONUtils
-import org.json.JSONObject
 import retrofit2.Retrofit
 
 suspend fun fetchModMailSubreddits(
@@ -31,8 +27,10 @@ suspend fun fetchModMailSubreddits(
 
                 val type = object : TypeToken<ModMailSubreddit>() {}.type
 
-                AppResult.Success(subreddits.entrySet().map { entry ->
+                AppResult.Success(subreddits.entrySet().map<MutableMap.MutableEntry<String, JsonElement>, ModMailSubreddit> { entry ->
                     gson.fromJson(entry.value, type)
+                }.filter {
+                    !it.name.startsWith("u_")
                 })
             }
         } else {

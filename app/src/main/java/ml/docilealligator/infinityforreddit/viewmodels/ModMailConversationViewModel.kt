@@ -191,13 +191,6 @@ class ModMailConversationViewModel(
 
                 try {
                     when (
-                        /*val result = fetchAllSubredditListingData(
-                            retrofit = null,
-                            oauthRetrofit = oauthRetrofit,
-                            accessToken = accessToken,
-                            accountName = accountName,
-                            nsfw = true
-                        )*/
                         val result = fetchModMailSubreddits(oauthRetrofit, accessToken)
                     ) {
                         is AppResult.Success<List<ModMailSubreddit>> -> {
