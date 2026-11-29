@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.Spanned
+import android.util.Log
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
@@ -118,6 +119,7 @@ import kotlinx.coroutines.launch
 import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.bottomsheetfragments.UrlMenuBottomSheetFragment
+import ml.docilealligator.infinityforreddit.composescreens.ConversationDetailsView
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper
 import ml.docilealligator.infinityforreddit.customviews.LinearLayoutManagerBugFixed
 import ml.docilealligator.infinityforreddit.customviews.compose.AppTheme
@@ -129,7 +131,6 @@ import ml.docilealligator.infinityforreddit.customviews.compose.CustomModalBotto
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomPositiveTextButton
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomSpinner
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomSwitch
-import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextButton
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextField
 import ml.docilealligator.infinityforreddit.customviews.compose.FilledLoadingButton
 import ml.docilealligator.infinityforreddit.customviews.compose.IconTextRowButton
@@ -138,7 +139,6 @@ import ml.docilealligator.infinityforreddit.customviews.compose.LocalTypography
 import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryIcon
 import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryText
 import ml.docilealligator.infinityforreddit.customviews.compose.SecondaryText
-import ml.docilealligator.infinityforreddit.customviews.compose.SendMessageIconButton
 import ml.docilealligator.infinityforreddit.customviews.compose.SubredditText
 import ml.docilealligator.infinityforreddit.customviews.compose.SwitchRow
 import ml.docilealligator.infinityforreddit.customviews.compose.ThemedTopAppBar
@@ -149,10 +149,7 @@ import ml.docilealligator.infinityforreddit.customviews.compose.shimmer.ShimmerS
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
 import ml.docilealligator.infinityforreddit.markdown.MarkdownUtils
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
-import ml.docilealligator.infinityforreddit.moderation.modmail.ModAction
-import ml.docilealligator.infinityforreddit.moderation.modmail.ModActionType
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModMailRecentComment
-import ml.docilealligator.infinityforreddit.moderation.modmail.ModMessage
 import ml.docilealligator.infinityforreddit.moderation.modmail.RecentConvo
 import ml.docilealligator.infinityforreddit.repositories.ModMailConversationRepository
 import ml.docilealligator.infinityforreddit.state.DataLoadState
@@ -736,10 +733,22 @@ class ModMailActivity : BaseActivity() {
                 AnimatedPane {
                     navigator.currentDestination?.contentKey?.let {
                         ConversationDetailsView(
-                            page,
+                            accountName,
                             it,
                             markwon,
-                            refreshConversationMessagesTrigger.value
+                            refreshConversationMessagesTrigger.value,
+                            refreshMessagesInConversation = { conversation ->
+                                conversationViewModel.refreshMessagesInConversation(conversation, getRepository(page))
+                            },
+                            sendMessageInConversation = { conversation, content, isAuthorHidden, isInternal ->
+                                conversationViewModel.sendMessage(
+                                    conversation,
+                                    content,
+                                    isAuthorHidden,
+                                    isInternal,
+                                    getRepository(page)
+                                )
+                            }
                         )
                     }
                 }
@@ -1462,7 +1471,11 @@ class ModMailActivity : BaseActivity() {
                                     key = { index -> recentConvos[index].value.id }
                                 ) { index: Int ->
                                     RecentConvoView(recentConvos[index].value) {
-
+                                        Log.i("asdfaf", "S " + recentConvos[index].value.permalink)
+                                        startActivity(Intent(this@ModMailActivity,
+                                            LinkResolverActivity::class.java).apply {
+                                                setData(recentConvos[index].value.permalink.toUri())
+                                        })
                                     }
                                 }
                             }
@@ -1920,7 +1933,7 @@ class ModMailActivity : BaseActivity() {
         }
     }
 
-    @Composable
+    /*@Composable
     fun ConversationDetailsView(
         page: Int,
         conversation: Conversation,
@@ -2169,9 +2182,9 @@ class ModMailActivity : BaseActivity() {
                 }
             }
         }
-    }
+    }*/
 
-    @Composable
+    /*@Composable
     fun MessageView(conversation: Conversation, message: ModMessage, markwon: Markwon) {
         val markwonAdapter = remember {
             MarkdownUtils.createCustomTablesAdapter(this@ModMailActivity)
@@ -2285,9 +2298,9 @@ class ModMailActivity : BaseActivity() {
 
             CustomHorizontalDivider(modifier = Modifier.padding(top = 12.dp))
         }
-    }
+    }*/
 
-    @Composable
+    /*@Composable
     fun ModActionView(conversation: Conversation, modAction: ModAction) {
         Column(
             modifier = Modifier
@@ -2383,7 +2396,7 @@ class ModMailActivity : BaseActivity() {
 
             CustomHorizontalDivider(modifier = Modifier.padding(top = 12.dp))
         }
-    }
+    }*/
 
     @Composable
     fun RecentConvoView(

@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 import android.webkit.URLUtil;
 import android.widget.Toast;
 
@@ -305,6 +306,9 @@ public class LinkResolverActivity extends AppCompatActivity {
                                         deepLinkError(uri);
                                     }
                                 });
+                            } else if (segments.size() == 3 && segments.get(0).equals("mail") && segments.get(1).equals("perma")) {
+                                String modMailId = segments.get(2);
+                                Log.i("asdfaf", "S " + modMailId);
                             } else {
                                 deepLinkError(uri);
                             }

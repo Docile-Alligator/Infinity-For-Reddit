@@ -35,6 +35,7 @@ import ml.docilealligator.infinityforreddit.activities.LoginActivity;
 import ml.docilealligator.infinityforreddit.activities.LoginChromeCustomTabActivity;
 import ml.docilealligator.infinityforreddit.activities.MainActivity;
 import ml.docilealligator.infinityforreddit.activities.ModMailActivity;
+import ml.docilealligator.infinityforreddit.activities.ModMailSingleConversationActivity;
 import ml.docilealligator.infinityforreddit.activities.NewFeaturesActivity;
 import ml.docilealligator.infinityforreddit.activities.OnboardingActivity;
 import ml.docilealligator.infinityforreddit.activities.PostFilterPreferenceActivity;
@@ -354,6 +355,8 @@ public interface AppComponent {
     void inject(NewFeaturesActivity newFeaturesActivity);
 
     void inject(ModMailActivity modMailActivity);
+
+    void inject(ModMailSingleConversationActivity modMailSingleConversationActivity);
 
     @Component.Factory
     interface Factory {
