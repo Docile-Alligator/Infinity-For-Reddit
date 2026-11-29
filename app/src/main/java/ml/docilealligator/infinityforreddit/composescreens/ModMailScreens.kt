@@ -73,6 +73,7 @@ import ml.docilealligator.infinityforreddit.utils.Utils
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ConversationDetailsView(
+    modifier: Modifier = Modifier,
     accountName: String,
     conversation: Conversation,
     markwon: Markwon,
@@ -178,7 +179,7 @@ fun ConversationDetailsView(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize()
+        modifier = modifier
     ) {
         PullToRefreshBox(
             modifier = Modifier.weight(1f),

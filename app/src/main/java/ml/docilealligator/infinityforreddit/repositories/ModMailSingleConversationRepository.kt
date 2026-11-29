@@ -1,21 +1,21 @@
 package ml.docilealligator.infinityforreddit.repositories
 
-import android.content.SharedPreferences
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModMailUser
-import ml.docilealligator.infinityforreddit.state.DataLoadState
 import ml.docilealligator.infinityforreddit.viewmodels.ModConversationAction
 import ml.docilealligator.infinityforreddit.viewmodels.ModUserAction
 import retrofit2.Retrofit
-import kotlin.coroutines.cancellation.CancellationException
 
 class ModMailSingleConversationRepository(
     private val oauthRetrofit: Retrofit,
     private val accessToken: String
 ) {
+    suspend fun fetchConversation(conversationId: String): Pair<Conversation, ModMailUser?> {
+        return Conversation.fetchConversation(
+            oauthRetrofit, accessToken, conversationId
+        )
+    }
+
     suspend fun refreshMessagesInConversation(conversation: Conversation): Pair<Conversation, ModMailUser?>? {
         conversation.id?.let { id ->
             return Conversation.fetchConversation(

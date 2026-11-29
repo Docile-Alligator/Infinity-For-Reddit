@@ -1,8 +1,14 @@
 package ml.docilealligator.infinityforreddit.activities
 
+import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.text.Spanned
+import android.view.View
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -18,27 +24,43 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
-import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
+import androidx.compose.material3.TopAppBarDefaults.enterAlwaysScrollBehavior
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.noties.markwon.AbstractMarkwonPlugin
+import io.noties.markwon.MarkwonConfiguration
+import io.noties.markwon.MarkwonPlugin
+import io.noties.markwon.core.MarkwonTheme
 import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
+import ml.docilealligator.infinityforreddit.bottomsheetfragments.UrlMenuBottomSheetFragment
 import ml.docilealligator.infinityforreddit.composescreens.ConversationDetailsView
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper
 import ml.docilealligator.infinityforreddit.customviews.compose.AppTheme
-import ml.docilealligator.infinityforreddit.customviews.compose.CustomSpinner
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomFilledButton
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomLoadingIndicator
 import ml.docilealligator.infinityforreddit.customviews.compose.LocalAppTheme
 import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryText
 import ml.docilealligator.infinityforreddit.customviews.compose.ThemedTopAppBar
 import ml.docilealligator.infinityforreddit.customviews.compose.ToolbarIcon
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
-import ml.docilealligator.infinityforreddit.viewmodels.ModMailState
+import ml.docilealligator.infinityforreddit.markdown.MarkdownUtils
+import ml.docilealligator.infinityforreddit.repositories.ModMailSingleConversationRepository
+import ml.docilealligator.infinityforreddit.state.DataLoadState
+import ml.docilealligator.infinityforreddit.viewmodels.ModMailSingleConversationViewModel
 import retrofit2.Retrofit
 import javax.inject.Inject
 import javax.inject.Named
@@ -57,7 +79,21 @@ class ModMailSingleConversationActivity : BaseActivity() {
     lateinit var mCurrentAccountSharedPreferences: SharedPreferences
     @Inject
     lateinit var mCustomThemeWrapper: CustomThemeWrapper
+    lateinit var viewModel: ModMailSingleConversationViewModel
 
+    companion object {
+        private const val EXTRA_MOD_MAIL_ID = "EMMI"
+
+        fun start(context: Context, modMailId: String) {
+            context.startActivity(
+                Intent(context, ModMailSingleConversationActivity::class.java).apply {
+                    putExtra(EXTRA_MOD_MAIL_ID, modMailId)
+                }
+            )
+        }
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         (application as Infinity).appComponent.inject(this)
 
@@ -75,12 +111,69 @@ class ModMailSingleConversationActivity : BaseActivity() {
             }
         }
 
+        val modMailId = intent.getStringExtra(EXTRA_MOD_MAIL_ID) ?: ""
+
+        viewModel = ViewModelProvider.create(this, ModMailSingleConversationViewModel.Factory(
+            mRedditDataRoomDatabase, mOauthRetrofit, accessToken!!,
+            ModMailSingleConversationRepository(mOauthRetrofit, accessToken!!)))[ModMailSingleConversationViewModel::class]
+
         val windowInsetsController = WindowInsetsControllerCompat(window, window.decorView)
         windowInsetsController.isAppearanceLightStatusBars = customThemeWrapper.isLightStatusBar
 
         setContent {
             AppTheme(customThemeWrapper.themeType, mSharedPreferences) {
-                /*Scaffold(
+                val scrollBehavior = enterAlwaysScrollBehavior()
+
+                var isToolbarMenuOpen by remember { mutableStateOf(false) }
+                var refreshConversationMessagesTrigger by remember { mutableStateOf(false) }
+                var showUserActions by remember { mutableStateOf(false) }
+                var showUserInfoStates by remember { mutableStateOf(false) }
+
+                val loadState by viewModel.loadState.collectAsStateWithLifecycle()
+
+                val conversation by viewModel.conversation.collectAsStateWithLifecycle()
+
+                val markwon = remember {
+                    val miscPlugin: MarkwonPlugin = object : AbstractMarkwonPlugin() {
+                        override fun beforeSetText(textView: TextView, markdown: Spanned) {
+                            if (this@ModMailSingleConversationActivity.contentTypeface != null) {
+                                textView.setTypeface(this@ModMailSingleConversationActivity.contentTypeface)
+                            }
+                            textView.setTextColor(mCustomThemeWrapper.primaryTextColor)
+                            textView.highlightColor = android.graphics.Color.TRANSPARENT
+                        }
+
+                        override fun configureConfiguration(builder: MarkwonConfiguration.Builder) {
+                            builder.linkResolver { view: View?, link: String? ->
+                                val intent = Intent(this@ModMailSingleConversationActivity, LinkResolverActivity::class.java)
+                                val uri = Uri.parse(link)
+                                intent.setData(uri)
+                                startActivity(intent)
+                            }
+                        }
+
+                        override fun configureTheme(builder: MarkwonTheme.Builder) {
+                            builder.linkColor(mCustomThemeWrapper.linkColor)
+                        }
+                    }
+
+                    MarkdownUtils.createDescriptionMarkwon(
+                        this@ModMailSingleConversationActivity,
+                        miscPlugin
+                    ) { textView, url ->
+                        val urlMenuBottomSheetFragment = UrlMenuBottomSheetFragment()
+                        val bundle = Bundle()
+                        bundle.putString(UrlMenuBottomSheetFragment.EXTRA_URL, url)
+                        urlMenuBottomSheetFragment.setArguments(bundle)
+                        urlMenuBottomSheetFragment.show(
+                            supportFragmentManager,
+                            urlMenuBottomSheetFragment.tag
+                        )
+                        return@createDescriptionMarkwon true
+                    }
+                }
+
+                Scaffold(
                     topBar = {
                         ThemedTopAppBar(
                             titleStringResId = R.string.mod_mail_activity_label,
@@ -88,17 +181,6 @@ class ModMailSingleConversationActivity : BaseActivity() {
                             scrollBehavior = scrollBehavior,
                             windowInsetsController = windowInsetsController,
                             actions = {
-                                CustomSpinner(
-                                    isSpinnerShownState = isStateSpinnerShownState,
-                                    spinnerButtonText = state.title,
-                                    options = ModMailState.entries,
-                                    optionName = { state ->
-                                        state.title
-                                    }
-                                ) { state ->
-                                    conversationViewModel.switchState(state)
-                                }
-
                                 Box {
                                     IconButton(onClick = {
                                         isToolbarMenuOpen = true
@@ -114,69 +196,41 @@ class ModMailSingleConversationActivity : BaseActivity() {
                                         containerColor = Color(LocalAppTheme.current.backgroundColor),
                                         onDismissRequest = { isToolbarMenuOpen = false }
                                     ) {
-                                        if (getNavigator(selectedTabIndex).scaffoldValue.get(ListDetailPaneScaffoldRole.List) != PaneAdaptedValue.Hidden) {
-                                            DropdownMenuItem(
-                                                text = {
-                                                    PrimaryText(
-                                                        R.string.action_refresh_mod_mail_conversations
-                                                    )
-                                                },
-                                                onClick = {
-                                                    isToolbarMenuOpen = false
-                                                    refreshConversationsTriggers[selectedTabIndex].value = !refreshConversationsTriggers[selectedTabIndex].value
-                                                }
-                                            )
-                                        }
-
                                         DropdownMenuItem(
                                             text = {
                                                 PrimaryText(
-                                                    R.string.action_select_subreddits
+                                                    R.string.action_refresh_mod_mail_messages_in_conversation
                                                 )
                                             },
                                             onClick = {
                                                 isToolbarMenuOpen = false
-                                                showSelectSubredditsSheet = true
+                                                refreshConversationMessagesTrigger = !refreshConversationMessagesTrigger
                                             }
                                         )
 
-                                        if (getNavigator(selectedTabIndex).currentDestination?.contentKey != null) {
-                                            DropdownMenuItem(
-                                                text = {
-                                                    PrimaryText(
-                                                        R.string.action_refresh_mod_mail_messages_in_conversation
-                                                    )
-                                                },
-                                                onClick = {
-                                                    isToolbarMenuOpen = false
-                                                    refreshConversationMessagesTriggers[selectedTabIndex].value = !refreshConversationMessagesTriggers[selectedTabIndex].value
-                                                }
-                                            )
+                                        DropdownMenuItem(
+                                            text = {
+                                                PrimaryText(
+                                                    R.string.action_user_mod_action
+                                                )
+                                            },
+                                            onClick = {
+                                                isToolbarMenuOpen = false
+                                                showUserActions = true
+                                            }
+                                        )
 
-                                            DropdownMenuItem(
-                                                text = {
-                                                    PrimaryText(
-                                                        R.string.action_user_mod_action
-                                                    )
-                                                },
-                                                onClick = {
-                                                    isToolbarMenuOpen = false
-                                                    showUserActions[selectedTabIndex].value = true
-                                                }
-                                            )
-
-                                            DropdownMenuItem(
-                                                text = {
-                                                    PrimaryText(
-                                                        R.string.action_view_user_info
-                                                    )
-                                                },
-                                                onClick = {
-                                                    isToolbarMenuOpen = false
-                                                    showUserInfoStates[selectedTabIndex].value = true
-                                                }
-                                            )
-                                        }
+                                        DropdownMenuItem(
+                                            text = {
+                                                PrimaryText(
+                                                    R.string.action_view_user_info
+                                                )
+                                            },
+                                            onClick = {
+                                                isToolbarMenuOpen = false
+                                                showUserInfoStates = true
+                                            }
+                                        )
                                     }
                                 }
                             }
@@ -186,53 +240,59 @@ class ModMailSingleConversationActivity : BaseActivity() {
                     },
                     containerColor = Color(mCustomThemeWrapper.backgroundColor),
                 ) { innerPadding ->
-                    Column(
-                        modifier = Modifier
-                            .padding(
-                                top = innerPadding.calculateTopPadding()
-                            )
-                            .fillMaxSize()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(Color(mCustomThemeWrapper.tabLayoutWithCollapsedCollapsingToolbarTabBackground))
+                    conversation?.let {
+                        ConversationDetailsView(
+                            Modifier
                                 .padding(
-                                    PaddingValues(
-                                        start = innerPadding.calculateStartPadding(
-                                            LocalLayoutDirection.current
-                                        ),
-                                        end = innerPadding.calculateEndPadding(
-                                            LocalLayoutDirection.current
-                                        )
-                                    )
-                                ),
+                                    top = innerPadding.calculateTopPadding()
+                                )
+                                .fillMaxSize(),
+                            accountName,
+                            it,
+                            markwon,
+                            refreshConversationMessagesTrigger,
+                            refreshMessagesInConversation = { conversation ->
+                                viewModel.refreshMessagesInConversation(conversation)
+                            },
+                            sendMessageInConversation = { conversation, content, isAuthorHidden, isInternal ->
+                                viewModel.sendMessage(
+                                    conversation,
+                                    content,
+                                    isAuthorHidden,
+                                    isInternal
+                                )
+                            }
+                        )
+                    } ?: run {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
                         ) {
+                            if (loadState is DataLoadState.Loading) {
+                                CustomLoadingIndicator()
+                            } else if (loadState is DataLoadState.Error) {
+                                Column(
+                                    modifier = Modifier.fillMaxSize(),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    PrimaryText(
+                                        stringResource(R.string.load_conversation_failed, (loadState as DataLoadState.Error<*>).message)
+                                    )
 
+                                    CustomFilledButton(
+                                        stringResId = R.string.retry
+                                    ) {
+                                        viewModel.fetchConversation(modMailId)
+                                    }
+                                }
+                            }
                         }
                     }
-
-                    *//*ConversationDetailsView(
-                        accountName,
-                        it,
-                        markwon,
-                        refreshConversationMessagesTrigger.value,
-                        refreshMessagesInConversation = { conversation ->
-                            conversationViewModel.refreshMessagesInConversation(conversation, getRepository(page))
-                        },
-                        sendMessageInConversation = { conversation, content, isAuthorHidden, isInternal ->
-                            conversationViewModel.sendMessage(
-                                conversation,
-                                content,
-                                isAuthorHidden,
-                                isInternal,
-                                getRepository(page)
-                            )
-                        }
-                    )*//*
-                }*/
+                }
             }
         }
+
+        viewModel.fetchConversation(modMailId)
     }
 
     override fun getDefaultSharedPreferences(): SharedPreferences {

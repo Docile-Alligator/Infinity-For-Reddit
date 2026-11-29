@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
@@ -24,14 +23,11 @@ class ModMailSingleConversationViewModel(
     private val accessToken: String,
     private val repository: ModMailSingleConversationRepository
 ) : ViewModel() {
-    private val _conversations = MutableStateFlow<List<Conversation>?>(null)
-    val conversations = _conversations.asStateFlow()
+    private val _conversation = MutableStateFlow<Conversation?>(null)
+    val conversation = _conversation.asStateFlow()
 
     private val _loadState: MutableStateFlow<DataLoadState<Unit>> = MutableStateFlow(DataLoadState.Idle)
     val loadState = _loadState.asStateFlow()
-
-    private val _isRefreshingConversations: MutableStateFlow<Boolean> = MutableStateFlow(false)
-    val isRefreshingConversations = _isRefreshingConversations.asStateFlow()
 
     private var _conversationMessagesDataLoadState = MutableStateFlow<DataLoadState<Unit>>(DataLoadState.Idle)
     val conversationMessagesDataLoadState = _conversationMessagesDataLoadState.asStateFlow()
@@ -42,7 +38,29 @@ class ModMailSingleConversationViewModel(
     private val _modMailUser = MutableStateFlow<ModMailUser?>(null)
     val modMailUser = _modMailUser.asStateFlow()
 
-    private var conversationIds = mutableSetOf<String>()
+    fun fetchConversation(modMailId: String) {
+        if (_loadState.value == DataLoadState.Loading) {
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                _loadState.value = DataLoadState.Loading
+
+                val (conversation, modMailUser) = repository.fetchConversation(modMailId)
+
+                _conversation.value = conversation
+                _modMailUser.value = modMailUser
+
+                _loadState.value = DataLoadState.Success(Unit)
+            } catch (e: CancellationException) {
+                _loadState.value = DataLoadState.Idle
+                throw e
+            } catch (e: Exception) {
+                _loadState.value = DataLoadState.Error(e.message ?: "None")
+            }
+        }
+    }
 
     suspend fun refreshMessagesInConversation(conversation: Conversation) {
         if (_conversationMessagesDataLoadState.value !is DataLoadState.Loading) {
@@ -115,29 +133,17 @@ class ModMailSingleConversationViewModel(
     suspend fun executeModConversationAction(
         conversation: Conversation,
         modConversationAction: ModConversationAction,
-        shouldUpdateState: Boolean = false
     ) {
         try {
             repository.executeModConversationAction(conversation, modConversationAction)
-
-            if (shouldUpdateState) {
-                _conversations.update { items ->
-                    items?.map {
-                        if (it.id == conversation.id) {
-                            when (modConversationAction) {
-                                ModConversationAction.ARCHIVE -> it.copy(isArchived = !it.isArchived)
-                                ModConversationAction.UNARCHIVE -> it.copy(isArchived = !it.isArchived)
-                                ModConversationAction.HIGHLIGHT -> it.copy(isHighlighted = it.isHighlighted?.let { !it })
-                                ModConversationAction.UNHIGHLIGHT -> it.copy(isHighlighted = it.isHighlighted?.let { !it })
-                                ModConversationAction.READ -> it.copy(isRead = !it.isRead)
-                                ModConversationAction.UNREAD -> it.copy(isRead = !it.isRead)
-                            }
-                        } else {
-                            it
-                        }
-                    }
-                }
-            }
+            /*_conversation.value = when (modConversationAction) {
+                ModConversationAction.ARCHIVE -> _conversation.value?.copy(isArchived = _conversation.value?.isArchived)
+                ModConversationAction.UNARCHIVE -> _conversation.value?.copy(isArchived = !it.isArchived)
+                ModConversationAction.HIGHLIGHT -> _conversation.value?.copy(isHighlighted = it.isHighlighted?.let { !it })
+                ModConversationAction.UNHIGHLIGHT -> _conversation.value?.copy(isHighlighted = it.isHighlighted?.let { !it })
+                ModConversationAction.READ -> _conversation.value?.copy(isRead = !it.isRead)
+                ModConversationAction.UNREAD -> _conversation.value?.copy(isRead = !it.isRead)
+            }*/
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -146,15 +152,12 @@ class ModMailSingleConversationViewModel(
     }
 
     fun readConversation(
-        conversation: Conversation,
-        shouldUpdateState: Boolean = false
+        conversation: Conversation
     ) {
         viewModelScope.launch {
             try {
-                executeModConversationAction(conversation, ModConversationAction.READ, shouldUpdateState)
-                if (!shouldUpdateState) {
-                    conversation.isRead = true
-                }
+                executeModConversationAction(conversation, ModConversationAction.READ)
+                conversation.isRead = true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

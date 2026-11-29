@@ -6,7 +6,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.Spanned
-import android.util.Log
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
@@ -733,6 +732,7 @@ class ModMailActivity : BaseActivity() {
                 AnimatedPane {
                     navigator.currentDestination?.contentKey?.let {
                         ConversationDetailsView(
+                            Modifier.fillMaxSize(),
                             accountName,
                             it,
                             markwon,
@@ -1471,7 +1471,6 @@ class ModMailActivity : BaseActivity() {
                                     key = { index -> recentConvos[index].value.id }
                                 ) { index: Int ->
                                     RecentConvoView(recentConvos[index].value) {
-                                        Log.i("asdfaf", "S " + recentConvos[index].value.permalink)
                                         startActivity(Intent(this@ModMailActivity,
                                             LinkResolverActivity::class.java).apply {
                                                 setData(recentConvos[index].value.permalink.toUri())
