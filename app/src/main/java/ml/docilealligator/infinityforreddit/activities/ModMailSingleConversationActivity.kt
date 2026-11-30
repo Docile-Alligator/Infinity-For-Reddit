@@ -12,6 +12,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,12 +35,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.MarkwonConfiguration
 import io.noties.markwon.MarkwonPlugin
 import io.noties.markwon.core.MarkwonTheme
+import kotlinx.coroutines.launch
 import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
+import ml.docilealligator.infinityforreddit.account.Account
 import ml.docilealligator.infinityforreddit.bottomsheetfragments.UrlMenuBottomSheetFragment
 import ml.docilealligator.infinityforreddit.composescreens.ConversationDetailsView
 import ml.docilealligator.infinityforreddit.composescreens.ModMailUserActionsSheet
@@ -53,11 +57,14 @@ import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryText
 import ml.docilealligator.infinityforreddit.customviews.compose.ThemedTopAppBar
 import ml.docilealligator.infinityforreddit.customviews.compose.ToolbarIcon
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
+import ml.docilealligator.infinityforreddit.events.SwitchAccountEvent
 import ml.docilealligator.infinityforreddit.markdown.MarkdownUtils
 import ml.docilealligator.infinityforreddit.repositories.ModMailSingleConversationRepository
 import ml.docilealligator.infinityforreddit.state.DataLoadState
 import ml.docilealligator.infinityforreddit.utils.SharedPreferencesUtils
 import ml.docilealligator.infinityforreddit.viewmodels.ModMailSingleConversationViewModel
+import org.greenrobot.eventbus.EventBus
+import org.greenrobot.eventbus.Subscribe
 import retrofit2.Retrofit
 import javax.inject.Inject
 import javax.inject.Named
@@ -81,6 +88,7 @@ class ModMailSingleConversationActivity : BaseActivity() {
 
     companion object {
         private const val EXTRA_MOD_MAIL_ID = "EMMI"
+        private const val EXTRA_NEW_ACCOUNT_NAME = "ENAN"
 
         fun start(context: Context, modMailId: String) {
             context.startActivity(
@@ -90,9 +98,10 @@ class ModMailSingleConversationActivity : BaseActivity() {
             )
         }
 
-        fun getModMailSingleConversationActivityIntent(context: Context, modMailId: String): Intent {
+        fun getModMailSingleConversationActivityIntent(context: Context, modMailId: String, newAccountName: String?): Intent {
             return Intent(context, ModMailSingleConversationActivity::class.java).apply {
                 putExtra(EXTRA_MOD_MAIL_ID, modMailId)
+                putExtra(EXTRA_NEW_ACCOUNT_NAME, newAccountName)
             }
         }
     }
@@ -109,6 +118,8 @@ class ModMailSingleConversationActivity : BaseActivity() {
             return
         }
 
+        EventBus.getDefault().register(this)
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             if (isImmersiveInterfaceRespectForcedEdgeToEdge()) {
                 enableEdgeToEdge()
@@ -116,10 +127,34 @@ class ModMailSingleConversationActivity : BaseActivity() {
         }
 
         val modMailId = intent.getStringExtra(EXTRA_MOD_MAIL_ID) ?: ""
+        val newAccountName = intent.getStringExtra(EXTRA_NEW_ACCOUNT_NAME)
 
         viewModel = ViewModelProvider.create(this, ModMailSingleConversationViewModel.Factory(
             mRedditDataRoomDatabase, mOauthRetrofit, accessToken!!,
             ModMailSingleConversationRepository(mOauthRetrofit, accessToken!!)))[ModMailSingleConversationViewModel::class]
+
+        newAccountName?.let {
+            if (accountName == Account.ANONYMOUS_ACCOUNT || accountName != newAccountName) {
+                viewModel.setIsSwitchingAccount(true)
+
+                lifecycleScope.launch {
+                    val newAccount = viewModel.switchToNewAccount(
+                        mRedditDataRoomDatabase,
+                        mCurrentAccountSharedPreferences,
+                        it
+                    )
+                    EventBus.getDefault().post(SwitchAccountEvent(javaClass.getName()))
+                    Toast.makeText(this@ModMailSingleConversationActivity, R.string.account_switched, Toast.LENGTH_SHORT).show()
+
+                    newAccount?.let { newAccount ->
+                        accessToken = newAccount.accessToken
+                        accountName = newAccount.accountName
+                    }
+
+                    viewModel.setIsSwitchingAccount(false)
+                }
+            }
+        }
 
         val windowInsetsController = WindowInsetsControllerCompat(window, window.decorView)
         windowInsetsController.isAppearanceLightStatusBars = customThemeWrapper.isLightStatusBar
@@ -133,10 +168,12 @@ class ModMailSingleConversationActivity : BaseActivity() {
             AppTheme(customThemeWrapper.themeType, mSharedPreferences) {
                 val scrollBehavior = enterAlwaysScrollBehavior()
 
+                val isSwitchingAccount by viewModel.isSwitchingAccount.collectAsStateWithLifecycle()
+
                 var isToolbarMenuOpen by remember { mutableStateOf(false) }
                 var refreshConversationMessagesTrigger by remember { mutableStateOf(false) }
                 val showUserActions = remember { mutableStateOf(false) }
-                var showUserInfo = remember { mutableStateOf(false) }
+                val showUserInfo = remember { mutableStateOf(false) }
 
                 val loadState by viewModel.loadState.collectAsStateWithLifecycle()
 
@@ -254,95 +291,103 @@ class ModMailSingleConversationActivity : BaseActivity() {
                     },
                     containerColor = Color(mCustomThemeWrapper.backgroundColor),
                 ) { innerPadding ->
-                    conversation?.let {
-                        ConversationDetailsView(
-                            Modifier
-                                .padding(
-                                    top = innerPadding.calculateTopPadding()
-                                )
-                                .fillMaxSize(),
-                            accountName,
-                            it,
-                            markwon,
-                            refreshConversationMessagesTrigger,
-                            refreshMessagesInConversation = { conversation ->
-                                viewModel.refreshMessagesInConversation(conversation)
-                            },
-                            sendMessageInConversation = { conversation, content, isAuthorHidden, isInternal ->
-                                viewModel.sendMessage(
-                                    conversation,
-                                    content,
-                                    isAuthorHidden,
-                                    isInternal
-                                )
-                            }
-                        )
-                    } ?: run {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (loadState is DataLoadState.Loading) {
-                                CustomLoadingIndicator()
-                            } else if (loadState is DataLoadState.Error) {
-                                Column(
-                                    modifier = Modifier.fillMaxSize(),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    PrimaryText(
-                                        stringResource(R.string.load_conversation_failed, (loadState as DataLoadState.Error<*>).message)
+                    if (!isSwitchingAccount) {
+                        conversation?.let {
+                            ConversationDetailsView(
+                                Modifier
+                                    .padding(
+                                        top = innerPadding.calculateTopPadding()
                                     )
-
-                                    CustomFilledButton(
-                                        stringResId = R.string.retry
+                                    .fillMaxSize(),
+                                accountName,
+                                it,
+                                markwon,
+                                refreshConversationMessagesTrigger,
+                                refreshMessagesInConversation = { conversation ->
+                                    viewModel.refreshMessagesInConversation(conversation)
+                                },
+                                sendMessageInConversation = { conversation, content, isAuthorHidden, isInternal ->
+                                    viewModel.sendMessage(
+                                        conversation,
+                                        content,
+                                        isAuthorHidden,
+                                        isInternal
+                                    )
+                                }
+                            )
+                        } ?: run {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (loadState is DataLoadState.Loading) {
+                                    CustomLoadingIndicator()
+                                } else if (loadState is DataLoadState.Error) {
+                                    Column(
+                                        modifier = Modifier.fillMaxSize(),
+                                        horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
-                                        viewModel.fetchConversation(modMailId)
+                                        PrimaryText(
+                                            stringResource(R.string.load_conversation_failed, (loadState as DataLoadState.Error<*>).message)
+                                        )
+
+                                        CustomFilledButton(
+                                            stringResId = R.string.retry
+                                        ) {
+                                            viewModel.fetchConversation(modMailId)
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    if (showUserActions.value) {
-                        modMailUser?.let {
-                            ModMailUserActionsSheet(
-                                modMailUser = it,
-                                showUserActions = showUserActions,
-                                toggleBan = {
+                        if (showUserActions.value) {
+                            modMailUser?.let {
+                                ModMailUserActionsSheet(
+                                    modMailUser = it,
+                                    showUserActions = showUserActions,
+                                    toggleBan = {
 
-                                },
-                                toggleMute = {
+                                    },
+                                    toggleMute = {
 
-                                },
-                                toggleApproval = {
+                                    },
+                                    toggleApproval = {
 
-                                }
-                            )
-                        }
-                    } else if (showUserInfo.value) {
-                        conversation?.let { conversation ->
-                            modMailUser?.let { modMailUser ->
-                                val userData by viewModel.userData.collectAsStateWithLifecycle()
-
-                                val markwonAdapter = remember {
-                                    MarkdownUtils.createCustomTablesAdapter(this@ModMailSingleConversationActivity)
-                                }
-
-                                LaunchedEffect(Unit) {
-                                    viewModel.loadUserData(modMailUser.name)
-                                }
-
-                                ModMailUserInfoSheet(
-                                    conversation = conversation,
-                                    modMailUser = modMailUser,
-                                    userData = userData,
-                                    markwon = markwon,
-                                    markwonAdapter = markwonAdapter,
-                                    timeFormatPattern = mTimeFormatPattern,
-                                    showUserInfo = showUserInfo
+                                    }
                                 )
                             }
+                        } else if (showUserInfo.value) {
+                            conversation?.let { conversation ->
+                                modMailUser?.let { modMailUser ->
+                                    val userData by viewModel.userData.collectAsStateWithLifecycle()
+
+                                    val markwonAdapter = remember {
+                                        MarkdownUtils.createCustomTablesAdapter(this@ModMailSingleConversationActivity)
+                                    }
+
+                                    LaunchedEffect(Unit) {
+                                        viewModel.loadUserData(modMailUser.name)
+                                    }
+
+                                    ModMailUserInfoSheet(
+                                        conversation = conversation,
+                                        modMailUser = modMailUser,
+                                        userData = userData,
+                                        markwon = markwon,
+                                        markwonAdapter = markwonAdapter,
+                                        timeFormatPattern = mTimeFormatPattern,
+                                        showUserInfo = showUserInfo
+                                    )
+                                }
+                            }
                         }
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color(LocalAppTheme.current.backgroundColor))
+                        )
                     }
                 }
             }
@@ -365,5 +410,18 @@ class ModMailSingleConversationActivity : BaseActivity() {
 
     override fun applyCustomTheme() {
 
+    }
+
+    protected override fun onDestroy()
+    {
+        EventBus.getDefault().unregister(this)
+        super.onDestroy()
+    }
+
+    @Subscribe
+    fun onAccountSwitchEvent(event: SwitchAccountEvent) {
+        if (javaClass.getName() != event.excludeActivityClassName) {
+            finish()
+        }
     }
 }

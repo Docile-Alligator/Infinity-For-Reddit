@@ -1,5 +1,6 @@
 package ml.docilealligator.infinityforreddit.viewmodels
 
+import android.content.SharedPreferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -7,6 +8,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import ml.docilealligator.infinityforreddit.account.Account
+import ml.docilealligator.infinityforreddit.account.switchAccount
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModMailUser
@@ -23,6 +26,9 @@ class ModMailSingleConversationViewModel(
     private val accessToken: String,
     private val repository: ModMailSingleConversationRepository
 ) : ViewModel() {
+    private val _isSwitchingAccount = MutableStateFlow(false)
+    val isSwitchingAccount = _isSwitchingAccount.asStateFlow()
+
     private val _conversation = MutableStateFlow<Conversation?>(null)
     val conversation = _conversation.asStateFlow()
 
@@ -196,6 +202,24 @@ class ModMailSingleConversationViewModel(
                 is AppResult.Error<*> -> {}
             }
         }
+    }
+
+    suspend fun switchToNewAccount(
+        redditDataRoomDatabase: RedditDataRoomDatabase,
+        currentAccountSharedPreferences: SharedPreferences,
+        newAccountName: String
+    ): Account? {
+        _isSwitchingAccount.value = true
+
+        return switchAccount(
+            redditDataRoomDatabase,
+            currentAccountSharedPreferences,
+            newAccountName
+        )
+    }
+
+    fun setIsSwitchingAccount(value: Boolean) {
+        _isSwitchingAccount.value = value
     }
 
     @Suppress("UNCHECKED_CAST")

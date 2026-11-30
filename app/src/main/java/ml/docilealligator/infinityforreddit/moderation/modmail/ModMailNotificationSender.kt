@@ -2,14 +2,12 @@ package ml.docilealligator.infinityforreddit.moderation.modmail
 
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.os.Build
 import androidx.annotation.RequiresPermission
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import ml.docilealligator.infinityforreddit.R
-import ml.docilealligator.infinityforreddit.activities.InboxActivity
-import ml.docilealligator.infinityforreddit.activities.ModMailActivity
+import ml.docilealligator.infinityforreddit.activities.ModMailActivity.Companion.getModMailActivityIntent
 import ml.docilealligator.infinityforreddit.activities.ModMailSingleConversationActivity.Companion.getModMailSingleConversationActivityIntent
 import ml.docilealligator.infinityforreddit.extensions.toEpochMilliForModMail
 import ml.docilealligator.infinityforreddit.utils.NotificationUtils
@@ -74,7 +72,7 @@ fun sendModMailNotifications(
                         val pendingIntent = PendingIntent.getActivity(
                             context,
                             notificationId,
-                            getModMailSingleConversationActivityIntent(context, modMailId),
+                            getModMailSingleConversationActivityIntent(context, modMailId, accountName),
                             pendingIntentFlags
                         )
                         builder.setContentIntent(pendingIntent)
@@ -111,8 +109,7 @@ fun sendModMailNotifications(
 
         val summaryId = NotificationUtils.getSummaryIdUnreadModMail(accountIndex)
 
-        val summaryIntent = Intent(context, ModMailActivity::class.java)
-        summaryIntent.putExtra(InboxActivity.EXTRA_NEW_ACCOUNT_NAME, accountName)
+        val summaryIntent = getModMailActivityIntent(context, accountName)
         val summaryPendingIntent = PendingIntent.getActivity(
             context,
             summaryId,

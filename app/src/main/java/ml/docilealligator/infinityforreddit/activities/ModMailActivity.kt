@@ -1,5 +1,6 @@
 package ml.docilealligator.infinityforreddit.activities
 
+import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
@@ -173,6 +174,16 @@ class ModMailActivity : BaseActivity() {
     lateinit var mCustomThemeWrapper: CustomThemeWrapper
     lateinit var conversationViewModel: ModMailConversationViewModel
     lateinit var mTimeFormatPattern: String
+
+    companion object {
+        private const val EXTRA_NEW_ACCOUNT_NAME = "ENAN"
+
+        fun getModMailActivityIntent(context: Context, newAccountName: String?): Intent {
+            return Intent(context, ModMailActivity::class.java).apply {
+                putExtra(EXTRA_NEW_ACCOUNT_NAME, newAccountName)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         (application as Infinity).appComponent.inject(this)
