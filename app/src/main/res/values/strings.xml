@@ -115,6 +115,7 @@
     <string name="action_user_mod_action">User Actions</string>
     <string name="action_view_user_info">View User Info</string>
     <string name="action_select_subreddits">Select Subreddits</string>
+    <string name="action_view_conversation_info">View Conversation Info</string>
 
     <string name="parse_json_response_error">Error occurred when parsing the JSON response</string>
     <string name="retrieve_token_error">Error Retrieving the token</string>
@@ -1620,6 +1621,7 @@
     <string name="content_description_hidden">Hidden</string>
     <string name="content_description_saved">Saved</string>
     <string name="content_description_toolbar_menu_icon">Options</string>
+    <string name="content_description_toolbar_conversation_info_icon">Conversation info icon</string>
 
     <string name="comment">Comment</string>
     <string name="enable_reply_notifications">Receive reply notifications</string>
@@ -1840,4 +1842,5 @@
     <string name="content_description_subreddit_icon">Subreddit icon</string>
     <string name="apply">Apply</string>
     <string name="load_conversation_failed">Failed to load conversation. Error: %1$s</string>
+    <string name="subject">Subject</string>
 </resources>

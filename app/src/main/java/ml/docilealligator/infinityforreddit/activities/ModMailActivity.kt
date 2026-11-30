@@ -115,6 +115,7 @@ import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.bottomsheetfragments.UrlMenuBottomSheetFragment
 import ml.docilealligator.infinityforreddit.composescreens.ConversationDetailsView
+import ml.docilealligator.infinityforreddit.composescreens.ConversationInfoSheet
 import ml.docilealligator.infinityforreddit.composescreens.ModMailUserActionsSheet
 import ml.docilealligator.infinityforreddit.composescreens.ModMailUserInfoSheet
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper
@@ -260,6 +261,13 @@ class ModMailActivity : BaseActivity() {
                         remember { mutableStateOf(false) }
                     )
 
+                    val showConversationInfoStates = listOf(
+                        remember { mutableStateOf(false) },
+                        remember { mutableStateOf(false) },
+                        remember { mutableStateOf(false) },
+                        remember { mutableStateOf(false) }
+                    )
+
                     var showSelectSubredditsSheet by remember { mutableStateOf(false) }
 
                     fun getNavigator(page: Int): ThreePaneScaffoldNavigator<Conversation> {
@@ -310,7 +318,7 @@ class ModMailActivity : BaseActivity() {
                                             containerColor = Color(LocalAppTheme.current.backgroundColor),
                                             onDismissRequest = { isToolbarMenuOpen = false }
                                         ) {
-                                            if (getNavigator(selectedTabIndex).scaffoldValue.get(ListDetailPaneScaffoldRole.List) != PaneAdaptedValue.Hidden) {
+                                            if (getNavigator(selectedTabIndex).scaffoldValue[ListDetailPaneScaffoldRole.List] != PaneAdaptedValue.Hidden) {
                                                 DropdownMenuItem(
                                                     text = {
                                                         PrimaryText(
@@ -370,6 +378,18 @@ class ModMailActivity : BaseActivity() {
                                                     onClick = {
                                                         isToolbarMenuOpen = false
                                                         showUserInfoStates[selectedTabIndex].value = true
+                                                    }
+                                                )
+
+                                                DropdownMenuItem(
+                                                    text = {
+                                                        PrimaryText(
+                                                            R.string.action_view_conversation_info
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        isToolbarMenuOpen = false
+                                                        showConversationInfoStates[selectedTabIndex].value = true
                                                     }
                                                 )
                                             }
@@ -456,6 +476,7 @@ class ModMailActivity : BaseActivity() {
                                     refreshConversationMessagesTriggers[page],
                                     showUserActions[page],
                                     showUserInfoStates[page],
+                                    showConversationInfoStates[page],
                                     getNavigator(page),
                                     innerPadding.calculateBottomPadding()
                                 )
@@ -621,6 +642,7 @@ class ModMailActivity : BaseActivity() {
         refreshConversationMessagesTrigger: MutableState<Boolean>,
         showUserActions: MutableState<Boolean>,
         showUserInfo: MutableState<Boolean>,
+        showConversationInfo: MutableState<Boolean>,
         navigator: ThreePaneScaffoldNavigator<Conversation>,
         innerBottomPadding: Dp
     ) {
@@ -1290,6 +1312,13 @@ class ModMailActivity : BaseActivity() {
                         conversationForOptionsSheet = null
                     }
                 }
+            }
+        } else if (showConversationInfo.value) {
+            navigator.currentDestination?.contentKey?.let { conversation ->
+                ConversationInfoSheet(
+                    conversation = conversation,
+                    showConversationInfo = showConversationInfo
+                )
             }
         }
     }
