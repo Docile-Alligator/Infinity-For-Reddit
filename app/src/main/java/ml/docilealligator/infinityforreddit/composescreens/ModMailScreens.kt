@@ -665,6 +665,7 @@ fun ModMailUserInfoSheet(
                             context.startActivity(Intent(context, ViewUserDetailActivity::class.java).apply {
                                 putExtra(ViewUserDetailActivity.EXTRA_USER_NAME_KEY, modMailUser.name)
                             })
+                            showUserInfo.value = false
                         }
 
                         Row(
