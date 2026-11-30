@@ -328,6 +328,13 @@ interface RedditAPIKt {
         @Query("after") after: String?
     ): Response<String>
 
+    @FormUrlEncoded
+    @POST("/api/mod/conversations")
+    suspend fun createModMailConversation(
+        @HeaderMap headers: Map<String, String>,
+        @FieldMap params: Map<String, String>
+    ): Response<String>
+
     @GET("/api/mod/conversations/{id}")
     suspend fun getModMailConversation(
         @Path("id") id: String,

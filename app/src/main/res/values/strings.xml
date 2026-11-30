@@ -49,7 +49,9 @@
     <string name="comment_filter_preference_activity_label">Comment Filter</string>
     <string name="customize_comment_filter_activity_label">Customize Comment Filter</string>
     <string name="copy_multireddit_activity_label">Copy Multireddit</string>
-    <string name="mod_mail_activity_label">ModMail</string>
+    <string name="mod_mail_activity_label">Mod Mail</string>
+    <string name="mod_mail_single_conversation_activity_label">Mod Mail</string>
+    <string name="create_mod_mail_conversation_activity_label">Create Conversation</string>
 
     <string name="navigation_drawer_open">Open navigation drawer</string>
     <string name="navigation_drawer_close">Close navigation drawer</string>

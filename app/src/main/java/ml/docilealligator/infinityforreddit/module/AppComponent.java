@@ -14,6 +14,7 @@ import ml.docilealligator.infinityforreddit.activities.CommentActivity;
 import ml.docilealligator.infinityforreddit.activities.CommentFilterPreferenceActivity;
 import ml.docilealligator.infinityforreddit.activities.CommentFilterUsageListingActivity;
 import ml.docilealligator.infinityforreddit.activities.CopyMultiRedditActivity;
+import ml.docilealligator.infinityforreddit.activities.CreateModMailConversationActivity;
 import ml.docilealligator.infinityforreddit.activities.CreateMultiRedditActivity;
 import ml.docilealligator.infinityforreddit.activities.CustomThemeListingActivity;
 import ml.docilealligator.infinityforreddit.activities.CustomThemePreviewActivity;
@@ -357,6 +358,8 @@ public interface AppComponent {
     void inject(ModMailActivity modMailActivity);
 
     void inject(ModMailSingleConversationActivity modMailSingleConversationActivity);
+
+    void inject(CreateModMailConversationActivity createModMailConversationActivity);
 
     @Component.Factory
     interface Factory {

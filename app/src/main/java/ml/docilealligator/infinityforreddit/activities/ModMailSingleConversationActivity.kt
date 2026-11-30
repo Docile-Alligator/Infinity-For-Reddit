@@ -226,7 +226,7 @@ class ModMailSingleConversationActivity : BaseActivity() {
                 Scaffold(
                     topBar = {
                         ThemedTopAppBar(
-                            titleStringResId = R.string.mod_mail_activity_label,
+                            titleStringResId = R.string.mod_mail_single_conversation_activity_label,
                             isImmersiveInterfaceEnabled = isImmersiveInterfaceEnabled,
                             scrollBehavior = scrollBehavior,
                             windowInsetsController = windowInsetsController,
