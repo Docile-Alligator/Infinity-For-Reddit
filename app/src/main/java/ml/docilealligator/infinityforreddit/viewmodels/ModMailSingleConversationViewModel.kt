@@ -125,6 +125,8 @@ class ModMailSingleConversationViewModel(
                 isUpdated = true
             }
         }
+
+        _conversation.value = conversation
     }
 
     suspend fun sendMessage(

@@ -134,7 +134,6 @@ fun ConversationDetailsView(
             refreshState = DataLoadState.Loading
 
             try {
-                //conversationViewModel.refreshMessagesInConversation(conversation, getRepository(page))
                 refreshMessagesInConversation(conversation)
                 refreshState = DataLoadState.Success(Unit)
             } catch (e: Exception) {

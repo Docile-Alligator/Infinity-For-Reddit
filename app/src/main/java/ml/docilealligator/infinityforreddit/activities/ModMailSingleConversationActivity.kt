@@ -15,6 +15,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
@@ -31,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.ViewModelProvider
@@ -296,7 +299,13 @@ class ModMailSingleConversationActivity : BaseActivity() {
                             ConversationDetailsView(
                                 Modifier
                                     .padding(
-                                        top = innerPadding.calculateTopPadding()
+                                        top = innerPadding.calculateTopPadding(),
+                                        start = innerPadding.calculateStartPadding(
+                                            LocalLayoutDirection.current
+                                        ),
+                                        end = innerPadding.calculateEndPadding(
+                                            LocalLayoutDirection.current
+                                        )
                                     )
                                     .fillMaxSize(),
                                 accountName,
@@ -393,7 +402,9 @@ class ModMailSingleConversationActivity : BaseActivity() {
             }
         }
 
-        viewModel.fetchConversation(modMailId)
+        if (viewModel.conversation.value == null) {
+            viewModel.fetchConversation(modMailId)
+        }
     }
 
     override fun getDefaultSharedPreferences(): SharedPreferences {
