@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -457,7 +456,8 @@ class ModMailActivity : BaseActivity() {
                                     refreshConversationMessagesTriggers[page],
                                     showUserActions[page],
                                     showUserInfoStates[page],
-                                    getNavigator(page)
+                                    getNavigator(page),
+                                    innerPadding.calculateBottomPadding()
                                 )
                             }
                         }
@@ -621,7 +621,8 @@ class ModMailActivity : BaseActivity() {
         refreshConversationMessagesTrigger: MutableState<Boolean>,
         showUserActions: MutableState<Boolean>,
         showUserInfo: MutableState<Boolean>,
-        navigator: ThreePaneScaffoldNavigator<Conversation>
+        navigator: ThreePaneScaffoldNavigator<Conversation>,
+        innerBottomPadding: Dp
     ) {
         val listState: LazyListState = rememberLazyListState()
         var isInitial by remember { mutableStateOf(true) }
@@ -734,7 +735,9 @@ class ModMailActivity : BaseActivity() {
                 AnimatedPane {
                     navigator.currentDestination?.contentKey?.let {
                         ConversationDetailsView(
-                            Modifier.fillMaxSize(),
+                            Modifier
+                                .fillMaxSize()
+                                .padding(bottom = innerBottomPadding),
                             accountName,
                             it,
                             markwon,

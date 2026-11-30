@@ -1,6 +1,7 @@
 package ml.docilealligator.infinityforreddit.composescreens
 
 import android.content.Intent
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -324,7 +325,6 @@ fun ConversationDetailsView(
         CustomTextField(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(WindowInsets.navigationBars.asPaddingValues())
                 .padding(bottom = 16.dp)
                 .padding(horizontal = 16.dp),
             value = newMessage,

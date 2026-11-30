@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.Spanned
+import android.util.Log
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
@@ -298,16 +299,8 @@ class ModMailSingleConversationActivity : BaseActivity() {
                         conversation?.let {
                             ConversationDetailsView(
                                 Modifier
-                                    .padding(
-                                        top = innerPadding.calculateTopPadding(),
-                                        start = innerPadding.calculateStartPadding(
-                                            LocalLayoutDirection.current
-                                        ),
-                                        end = innerPadding.calculateEndPadding(
-                                            LocalLayoutDirection.current
-                                        )
-                                    )
-                                    .fillMaxSize(),
+                                    .fillMaxSize()
+                                    .padding(innerPadding),
                                 accountName,
                                 it,
                                 markwon,
