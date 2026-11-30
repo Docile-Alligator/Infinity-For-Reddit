@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ml.docilealligator.infinityforreddit.account.Account
+import ml.docilealligator.infinityforreddit.account.switchAccount
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModMailSubreddit
@@ -29,6 +31,9 @@ class ModMailConversationViewModel(
     private val accessToken: String,
     private val sharedPreferences: SharedPreferences
 ) : ViewModel() {
+    private val _isSwitchingAccount = MutableStateFlow(false)
+    val isSwitchingAccount = _isSwitchingAccount.asStateFlow()
+
     private val _currentState = MutableStateFlow(ModMailState.ALL)
     val currentState: StateFlow<ModMailState> = _currentState.asStateFlow()
 
@@ -243,6 +248,24 @@ class ModMailConversationViewModel(
         }
 
         return result
+    }
+
+    suspend fun switchToNewAccount(
+        redditDataRoomDatabase: RedditDataRoomDatabase,
+        currentAccountSharedPreferences: SharedPreferences,
+        newAccountName: String
+    ): Account? {
+        _isSwitchingAccount.value = true
+
+        return switchAccount(
+            redditDataRoomDatabase,
+            currentAccountSharedPreferences,
+            newAccountName
+        )
+    }
+
+    fun setIsSwitchingAccount(value: Boolean) {
+        _isSwitchingAccount.value = value
     }
 
     @Suppress("UNCHECKED_CAST")

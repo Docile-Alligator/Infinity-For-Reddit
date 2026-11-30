@@ -100,6 +100,8 @@ import androidx.core.text.isDigitsOnly
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.bumptech.glide.integration.compose.placeholder
@@ -113,6 +115,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
+import ml.docilealligator.infinityforreddit.account.Account
 import ml.docilealligator.infinityforreddit.bottomsheetfragments.UrlMenuBottomSheetFragment
 import ml.docilealligator.infinityforreddit.composescreens.ConversationDetailsView
 import ml.docilealligator.infinityforreddit.composescreens.ConversationInfoSheet
@@ -129,6 +132,7 @@ import ml.docilealligator.infinityforreddit.customviews.compose.CustomPositiveTe
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomSpinner
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomSwitch
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextField
+import ml.docilealligator.infinityforreddit.customviews.compose.EmptyPage
 import ml.docilealligator.infinityforreddit.customviews.compose.FilledLoadingButton
 import ml.docilealligator.infinityforreddit.customviews.compose.IconTextRowButton
 import ml.docilealligator.infinityforreddit.customviews.compose.LocalAppTheme
@@ -141,6 +145,7 @@ import ml.docilealligator.infinityforreddit.customviews.compose.ThemedTopAppBar
 import ml.docilealligator.infinityforreddit.customviews.compose.ToolbarIcon
 import ml.docilealligator.infinityforreddit.customviews.compose.UserText
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
+import ml.docilealligator.infinityforreddit.events.SwitchAccountEvent
 import ml.docilealligator.infinityforreddit.markdown.MarkdownUtils
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
 import ml.docilealligator.infinityforreddit.repositories.ModMailConversationRepository
@@ -151,6 +156,8 @@ import ml.docilealligator.infinityforreddit.viewmodels.ModConversationAction
 import ml.docilealligator.infinityforreddit.viewmodels.ModMailConversationViewModel
 import ml.docilealligator.infinityforreddit.viewmodels.ModMailState
 import ml.docilealligator.infinityforreddit.viewmodels.ModUserAction
+import org.greenrobot.eventbus.EventBus
+import org.greenrobot.eventbus.Subscribe
 import retrofit2.Retrofit
 import javax.inject.Inject
 import javax.inject.Named
@@ -196,14 +203,41 @@ class ModMailActivity : BaseActivity() {
             return
         }
 
+        EventBus.getDefault().register(this)
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             if (isImmersiveInterfaceRespectForcedEdgeToEdge()) {
                 enableEdgeToEdge()
             }
         }
 
+        val newAccountName = intent.getStringExtra(EXTRA_NEW_ACCOUNT_NAME)
+
         conversationViewModel = ViewModelProvider.create(this, ModMailConversationViewModel.Factory(
             mRedditDataRoomDatabase, mOauthRetrofit, accessToken!!, mSharedPreferences))[ModMailConversationViewModel::class]
+
+        newAccountName?.let {
+            if (accountName == Account.ANONYMOUS_ACCOUNT || accountName != it) {
+                conversationViewModel.setIsSwitchingAccount(true)
+
+                lifecycleScope.launch {
+                    val newAccount = conversationViewModel.switchToNewAccount(
+                        mRedditDataRoomDatabase,
+                        mCurrentAccountSharedPreferences,
+                        it
+                    )
+                    EventBus.getDefault().post(SwitchAccountEvent(javaClass.getName()))
+                    Toast.makeText(this@ModMailActivity, R.string.account_switched, Toast.LENGTH_SHORT).show()
+
+                    newAccount?.let { newAccount ->
+                        accessToken = newAccount.accessToken
+                        accountName = newAccount.accountName
+                    }
+
+                    conversationViewModel.setIsSwitchingAccount(false)
+                }
+            }
+        }
 
         val windowInsetsController = WindowInsetsControllerCompat(window, window.decorView)
         windowInsetsController.isAppearanceLightStatusBars = customThemeWrapper.isLightStatusBar
@@ -217,6 +251,8 @@ class ModMailActivity : BaseActivity() {
             AppTheme(customThemeWrapper.themeType, mSharedPreferences) {
                 val state by conversationViewModel.currentState.collectAsStateWithLifecycle()
                 val commaDelimitedSubreddits by conversationViewModel.commaDelimitedSubreddits.collectAsStateWithLifecycle()
+
+                val isSwitchingAccount by conversationViewModel.isSwitchingAccount.collectAsStateWithLifecycle()
 
                 key(state, commaDelimitedSubreddits) {
                     val scrollBehavior = enterAlwaysScrollBehavior()
@@ -402,222 +438,226 @@ class ModMailActivity : BaseActivity() {
                         },
                         containerColor = Color(mCustomThemeWrapper.backgroundColor),
                     ) { innerPadding ->
-                        Column(
-                            modifier = Modifier
-                                .padding(
-                                    top = innerPadding.calculateTopPadding()
-                                )
-                                .fillMaxSize()
-                        ) {
-                            Row(
+                        if (!isSwitchingAccount) {
+                            Column(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(Color(mCustomThemeWrapper.tabLayoutWithCollapsedCollapsingToolbarTabBackground))
                                     .padding(
-                                        PaddingValues(
-                                            start = innerPadding.calculateStartPadding(
-                                                LocalLayoutDirection.current
-                                            ),
-                                            end = innerPadding.calculateEndPadding(
-                                                LocalLayoutDirection.current
-                                            )
-                                        )
-                                    ),
+                                        top = innerPadding.calculateTopPadding()
+                                    )
+                                    .fillMaxSize()
                             ) {
-                                val tabTitles = listOf(getString(R.string.mod_mail_unread), getString(R.string.mod_mail_recent),
-                                    getString(R.string.mod_mail_mod), getString(R.string.mod_mail_user))
-                                PrimaryScrollableTabRow(
-                                    selectedTabIndex = selectedTabIndex,
-                                    containerColor = Color(mCustomThemeWrapper.tabLayoutWithCollapsedCollapsingToolbarTabBackground),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    edgePadding = 0.dp,
-                                    indicator = {
-                                        TabRowDefaults.PrimaryIndicator(
-                                            modifier = Modifier
-                                                .tabIndicatorOffset(
-                                                    selectedTabIndex,
-                                                    matchContentSize = true
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(Color(mCustomThemeWrapper.tabLayoutWithCollapsedCollapsingToolbarTabBackground))
+                                        .padding(
+                                            PaddingValues(
+                                                start = innerPadding.calculateStartPadding(
+                                                    LocalLayoutDirection.current
+                                                ),
+                                                end = innerPadding.calculateEndPadding(
+                                                    LocalLayoutDirection.current
                                                 )
-                                                .background(Color(mCustomThemeWrapper.tabLayoutWithCollapsedCollapsingToolbarTabBackground)),
-                                            width = Dp.Unspecified,
-                                            color = Color(mCustomThemeWrapper.tabLayoutWithCollapsedCollapsingToolbarTabIndicator),
-                                        )
-                                    },
-                                    divider = { }
-                                ) {
-                                    tabTitles.forEachIndexed { index, title ->
-                                        Tab(
-                                            selected = selectedTabIndex == index,
-                                            onClick = {
-                                                scope.launch {
-                                                    pagerState.animateScrollToPage(index)
-                                                }
-                                            },
-                                            selectedContentColor = Color(mCustomThemeWrapper.tabLayoutWithCollapsedCollapsingToolbarTabIndicator),
-                                            unselectedContentColor = Color(mCustomThemeWrapper.tabLayoutWithCollapsedCollapsingToolbarTabIndicator),
-                                            text = {
-                                                Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-
-                            HorizontalPager(
-                                state = pagerState,
-                                contentPadding = PaddingValues(
-                                    start = innerPadding.calculateStartPadding(LocalLayoutDirection.current),
-                                    end = innerPadding.calculateEndPadding(LocalLayoutDirection.current)
-                                )
-                            ) { page ->
-                                ConversationListDetailPaneView(
-                                    page,
-                                    refreshConversationsTriggers[page].value,
-                                    refreshConversationMessagesTriggers[page],
-                                    showUserActions[page],
-                                    showUserInfoStates[page],
-                                    showConversationInfoStates[page],
-                                    getNavigator(page),
-                                    innerPadding.calculateBottomPadding()
-                                )
-                            }
-                        }
-
-                        if (showSelectSubredditsSheet) {
-                            val modMailSubreddits by conversationViewModel.modMailSubreddits.collectAsStateWithLifecycle()
-                            val unselectedSubreddits by conversationViewModel.unselectedSubreddits.collectAsStateWithLifecycle()
-                            val allSubredditsSelected by conversationViewModel.allSubredditsSelected.collectAsStateWithLifecycle()
-                            val isLoadingModeratedSubreddits by conversationViewModel.isLoadingModeratedSubreddits.collectAsStateWithLifecycle()
-
-                            LaunchedEffect(Unit) {
-                                if (modMailSubreddits == null) {
-                                    conversationViewModel.loadModeratedSubreddits()
-                                }
-                            }
-
-                            fun toggleSubreddit(subredditId: String) {
-                                conversationViewModel.toggleSubreddit(subredditId)
-                            }
-
-                            CustomModalBottomSheet(onDismissRequest = { showSelectSubredditsSheet = false }) {
-                                LazyColumn(
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    item {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(16.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            PrimaryText(
-                                                stringResource(R.string.select_subreddits),
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .padding(end = 16.dp),
-                                                fontSize = LocalTypography.current.fontSize.size18,
-                                                fontWeight = FontWeight.Bold
                                             )
-
-                                            Box(
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                CustomCircularWavyProgressIndicator(
-                                                    modifier = Modifier
-                                                        .size(20.dp)
-                                                        .alpha(if (isLoadingModeratedSubreddits && modMailSubreddits != null) 1f else 0f)
-                                                )
-
-                                                CustomPositiveTextButton(
-                                                    stringResId = R.string.refresh,
-                                                    modifier = Modifier.alpha(if (!isLoadingModeratedSubreddits && modMailSubreddits != null) 1f else 0f)
-                                                ) {
-                                                    conversationViewModel.loadModeratedSubreddits()
+                                        ),
+                                ) {
+                                    val tabTitles = listOf(getString(R.string.mod_mail_unread), getString(R.string.mod_mail_recent),
+                                        getString(R.string.mod_mail_mod), getString(R.string.mod_mail_user))
+                                    PrimaryScrollableTabRow(
+                                        selectedTabIndex = selectedTabIndex,
+                                        containerColor = Color(mCustomThemeWrapper.tabLayoutWithCollapsedCollapsingToolbarTabBackground),
+                                        modifier = Modifier.fillMaxWidth(),
+                                        edgePadding = 0.dp,
+                                        indicator = {
+                                            TabRowDefaults.PrimaryIndicator(
+                                                modifier = Modifier
+                                                    .tabIndicatorOffset(
+                                                        selectedTabIndex,
+                                                        matchContentSize = true
+                                                    )
+                                                    .background(Color(mCustomThemeWrapper.tabLayoutWithCollapsedCollapsingToolbarTabBackground)),
+                                                width = Dp.Unspecified,
+                                                color = Color(mCustomThemeWrapper.tabLayoutWithCollapsedCollapsingToolbarTabIndicator),
+                                            )
+                                        },
+                                        divider = { }
+                                    ) {
+                                        tabTitles.forEachIndexed { index, title ->
+                                            Tab(
+                                                selected = selectedTabIndex == index,
+                                                onClick = {
+                                                    scope.launch {
+                                                        pagerState.animateScrollToPage(index)
+                                                    }
+                                                },
+                                                selectedContentColor = Color(mCustomThemeWrapper.tabLayoutWithCollapsedCollapsingToolbarTabIndicator),
+                                                unselectedContentColor = Color(mCustomThemeWrapper.tabLayoutWithCollapsedCollapsingToolbarTabIndicator),
+                                                text = {
+                                                    Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                 }
-                                            }
-                                        }
-
-                                        SwitchRow(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            checked = allSubredditsSelected,
-                                            title = stringResource(R.string.all_subreddits)
-                                        ) {
-                                            if (!allSubredditsSelected) {
-                                                conversationViewModel.clearUnSelectedSubreddits()
-                                            }
-                                            conversationViewModel.setAllSubredditsSelected(!allSubredditsSelected)
+                                            )
                                         }
                                     }
+                                }
 
-                                    modMailSubreddits?.let {
-                                        items(
-                                            count = it.size,
-                                            contentType = { _ -> 1 },
-                                            key = { index -> index }
-                                        ) { index: Int ->
+                                HorizontalPager(
+                                    state = pagerState,
+                                    contentPadding = PaddingValues(
+                                        start = innerPadding.calculateStartPadding(LocalLayoutDirection.current),
+                                        end = innerPadding.calculateEndPadding(LocalLayoutDirection.current)
+                                    )
+                                ) { page ->
+                                    ConversationListDetailPaneView(
+                                        page,
+                                        refreshConversationsTriggers[page].value,
+                                        refreshConversationMessagesTriggers[page],
+                                        showUserActions[page],
+                                        showUserInfoStates[page],
+                                        showConversationInfoStates[page],
+                                        getNavigator(page),
+                                        innerPadding.calculateBottomPadding()
+                                    )
+                                }
+                            }
+
+                            if (showSelectSubredditsSheet) {
+                                val modMailSubreddits by conversationViewModel.modMailSubreddits.collectAsStateWithLifecycle()
+                                val unselectedSubreddits by conversationViewModel.unselectedSubreddits.collectAsStateWithLifecycle()
+                                val allSubredditsSelected by conversationViewModel.allSubredditsSelected.collectAsStateWithLifecycle()
+                                val isLoadingModeratedSubreddits by conversationViewModel.isLoadingModeratedSubreddits.collectAsStateWithLifecycle()
+
+                                LaunchedEffect(Unit) {
+                                    if (modMailSubreddits == null) {
+                                        conversationViewModel.loadModeratedSubreddits()
+                                    }
+                                }
+
+                                fun toggleSubreddit(subredditId: String) {
+                                    conversationViewModel.toggleSubreddit(subredditId)
+                                }
+
+                                CustomModalBottomSheet(onDismissRequest = { showSelectSubredditsSheet = false }) {
+                                    LazyColumn(
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        item {
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .clickable {
-                                                        if (!allSubredditsSelected) {
-                                                            toggleSubreddit(it[index].id)
-                                                        }
-                                                    }
-                                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                                    .padding(16.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                GlideImage(
-                                                    modifier = Modifier
-                                                        .size(36.dp),
-                                                    model = it[index].communityIcon,
-                                                    failure = placeholder(R.drawable.subreddit_default_icon),
-                                                    contentDescription = stringResource(R.string.content_description_subreddit_icon)
-                                                ) {
-                                                    it.apply(RequestOptions.bitmapTransform(RoundedCornersTransformation(72, 0)))
-                                                }
-
                                                 PrimaryText(
-                                                    it[index].name,
-                                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                                    stringResource(R.string.select_subreddits),
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .padding(end = 16.dp),
+                                                    fontSize = LocalTypography.current.fontSize.size18,
+                                                    fontWeight = FontWeight.Bold
                                                 )
 
-                                                Spacer(modifier = Modifier.weight(1f))
+                                                Box(
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    CustomCircularWavyProgressIndicator(
+                                                        modifier = Modifier
+                                                            .size(20.dp)
+                                                            .alpha(if (isLoadingModeratedSubreddits && modMailSubreddits != null) 1f else 0f)
+                                                    )
 
-                                                CustomSwitch(
-                                                    checked = !unselectedSubreddits.contains(it[index].id),
-                                                    enabled = !allSubredditsSelected,
-                                                    onCheckedChange = { _ ->
-                                                        toggleSubreddit(it[index].id)
+                                                    CustomPositiveTextButton(
+                                                        stringResId = R.string.refresh,
+                                                        modifier = Modifier.alpha(if (!isLoadingModeratedSubreddits && modMailSubreddits != null) 1f else 0f)
+                                                    ) {
+                                                        conversationViewModel.loadModeratedSubreddits()
                                                     }
-                                                )
+                                                }
+                                            }
+
+                                            SwitchRow(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                checked = allSubredditsSelected,
+                                                title = stringResource(R.string.all_subreddits)
+                                            ) {
+                                                if (!allSubredditsSelected) {
+                                                    conversationViewModel.clearUnSelectedSubreddits()
+                                                }
+                                                conversationViewModel.setAllSubredditsSelected(!allSubredditsSelected)
                                             }
                                         }
-                                    } ?: run {
-                                        if (isLoadingModeratedSubreddits) {
-                                            item {
-                                                Column(
+
+                                        modMailSubreddits?.let {
+                                            items(
+                                                count = it.size,
+                                                contentType = { _ -> 1 },
+                                                key = { index -> index }
+                                            ) { index: Int ->
+                                                Row(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .padding(16.dp),
-                                                    horizontalAlignment = Alignment.CenterHorizontally
+                                                        .clickable {
+                                                            if (!allSubredditsSelected) {
+                                                                toggleSubreddit(it[index].id)
+                                                            }
+                                                        }
+                                                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
                                                 ) {
-                                                    CustomLoadingIndicator()
+                                                    GlideImage(
+                                                        modifier = Modifier
+                                                            .size(36.dp),
+                                                        model = it[index].communityIcon,
+                                                        failure = placeholder(R.drawable.subreddit_default_icon),
+                                                        contentDescription = stringResource(R.string.content_description_subreddit_icon)
+                                                    ) {
+                                                        it.apply(RequestOptions.bitmapTransform(RoundedCornersTransformation(72, 0)))
+                                                    }
+
+                                                    PrimaryText(
+                                                        it[index].name,
+                                                        modifier = Modifier.padding(horizontal = 16.dp)
+                                                    )
+
+                                                    Spacer(modifier = Modifier.weight(1f))
+
+                                                    CustomSwitch(
+                                                        checked = !unselectedSubreddits.contains(it[index].id),
+                                                        enabled = !allSubredditsSelected,
+                                                        onCheckedChange = { _ ->
+                                                            toggleSubreddit(it[index].id)
+                                                        }
+                                                    )
+                                                }
+                                            }
+                                        } ?: run {
+                                            if (isLoadingModeratedSubreddits) {
+                                                item {
+                                                    Column(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .padding(16.dp),
+                                                        horizontalAlignment = Alignment.CenterHorizontally
+                                                    ) {
+                                                        CustomLoadingIndicator()
+                                                    }
                                                 }
                                             }
                                         }
                                     }
-                                }
 
-                                CustomFilledButton(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
-                                    stringResId = R.string.apply
-                                ) {
-                                    showSelectSubredditsSheet = false
-                                    conversationViewModel.changeSubreddits()
+                                    CustomFilledButton(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        stringResId = R.string.apply
+                                    ) {
+                                        showSelectSubredditsSheet = false
+                                        conversationViewModel.changeSubreddits()
+                                    }
                                 }
                             }
+                        } else {
+                            EmptyPage()
                         }
                     }
                 }
@@ -1632,5 +1672,17 @@ class ModMailActivity : BaseActivity() {
 
     override fun applyCustomTheme() {
 
+    }
+
+    protected override fun onDestroy() {
+        EventBus.getDefault().unregister(this)
+        super.onDestroy()
+    }
+
+    @Subscribe
+    fun onAccountSwitchEvent(event: SwitchAccountEvent) {
+        if (javaClass.getName() != event.excludeActivityClassName) {
+            finish()
+        }
     }
 }

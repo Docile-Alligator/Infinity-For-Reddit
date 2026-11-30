@@ -53,6 +53,7 @@ import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper
 import ml.docilealligator.infinityforreddit.customviews.compose.AppTheme
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomFilledButton
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomLoadingIndicator
+import ml.docilealligator.infinityforreddit.customviews.compose.EmptyPage
 import ml.docilealligator.infinityforreddit.customviews.compose.LocalAppTheme
 import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryText
 import ml.docilealligator.infinityforreddit.customviews.compose.ThemedTopAppBar
@@ -135,7 +136,7 @@ class ModMailSingleConversationActivity : BaseActivity() {
             ModMailSingleConversationRepository(mOauthRetrofit, accessToken!!)))[ModMailSingleConversationViewModel::class]
 
         newAccountName?.let {
-            if (accountName == Account.ANONYMOUS_ACCOUNT || accountName != newAccountName) {
+            if (accountName == Account.ANONYMOUS_ACCOUNT || accountName != it) {
                 viewModel.setIsSwitchingAccount(true)
 
                 lifecycleScope.launch {
@@ -352,22 +353,6 @@ class ModMailSingleConversationActivity : BaseActivity() {
 
                         if (showConversationInfoSheet.value) {
                             conversation?.let {
-                                /*CustomModalBottomSheet(onDismissRequest = { showConversationInfoSheet = false }) {
-                                    PrimaryText(
-                                        R.string.subject,
-                                        modifier = Modifier
-                                            .padding(top = 16.dp)
-                                            .padding(horizontal = 16.dp),
-                                        fontSize = LocalTypography.current.fontSize.size18,
-                                        fontWeight = FontWeight.Bold
-                                    )
-
-                                    SecondaryText(
-                                        it,
-                                        modifier = Modifier
-                                            .padding(16.dp)
-                                    )
-                                }*/
                                 ConversationInfoSheet(
                                     conversation = it,
                                     showConversationInfo = showConversationInfoSheet
@@ -415,11 +400,7 @@ class ModMailSingleConversationActivity : BaseActivity() {
                             }
                         }
                     } else {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Color(LocalAppTheme.current.backgroundColor))
-                        )
+                        EmptyPage()
                     }
                 }
             }
@@ -446,8 +427,7 @@ class ModMailSingleConversationActivity : BaseActivity() {
 
     }
 
-    protected override fun onDestroy()
-    {
+    protected override fun onDestroy() {
         EventBus.getDefault().unregister(this)
         super.onDestroy()
     }
