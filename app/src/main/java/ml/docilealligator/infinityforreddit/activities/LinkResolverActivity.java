@@ -283,17 +283,14 @@ public class LinkResolverActivity extends AppCompatActivity {
                                 mRetrofit.callFactory().newCall(new Request.Builder().url(uri.toString()).build()).enqueue(new Callback() {
                                     @Override
                                     public void onResponse(@NonNull Call call, @NonNull Response response) {
-                                        if (response.isSuccessful()) {
-                                            Uri newUri = Uri.parse(response.request().url().toString());
-                                            if (newUri.getPath() != null) {
-                                                if (newUri.getPath().matches(SHARELINK_SUBREDDIT_PATTERN)
-                                                        || newUri.getPath().matches(SHARELINK_USER_PATTERN)) {
-                                                    deepLinkError(newUri);
-                                                } else {
-                                                    handleUri(newUri);
-                                                }
+                                        // We don't need to care whether the response is successful?
+                                        Uri newUri = Uri.parse(response.request().url().toString());
+                                        if (newUri.getPath() != null) {
+                                            if (newUri.getPath().matches(SHARELINK_SUBREDDIT_PATTERN)
+                                                    || newUri.getPath().matches(SHARELINK_USER_PATTERN)) {
+                                                deepLinkError(newUri);
                                             } else {
-                                                handleUri(uri);
+                                                handleUri(newUri);
                                             }
                                         } else {
                                             deepLinkError(uri);
