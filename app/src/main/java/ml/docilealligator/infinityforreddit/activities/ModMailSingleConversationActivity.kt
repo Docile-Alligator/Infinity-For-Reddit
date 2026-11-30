@@ -48,6 +48,7 @@ import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.bottomsheetfragments.UrlMenuBottomSheetFragment
 import ml.docilealligator.infinityforreddit.composescreens.ConversationDetailsView
+import ml.docilealligator.infinityforreddit.composescreens.ModMailUserActionsSheet
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper
 import ml.docilealligator.infinityforreddit.customviews.compose.AppTheme
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomFilledButton
@@ -126,12 +127,13 @@ class ModMailSingleConversationActivity : BaseActivity() {
 
                 var isToolbarMenuOpen by remember { mutableStateOf(false) }
                 var refreshConversationMessagesTrigger by remember { mutableStateOf(false) }
-                var showUserActions by remember { mutableStateOf(false) }
+                val showUserActions = remember { mutableStateOf(false) }
                 var showUserInfoStates by remember { mutableStateOf(false) }
 
                 val loadState by viewModel.loadState.collectAsStateWithLifecycle()
 
                 val conversation by viewModel.conversation.collectAsStateWithLifecycle()
+                val modMailUser by viewModel.modMailUser.collectAsStateWithLifecycle()
 
                 val markwon = remember {
                     val miscPlugin: MarkwonPlugin = object : AbstractMarkwonPlugin() {
@@ -196,41 +198,45 @@ class ModMailSingleConversationActivity : BaseActivity() {
                                         containerColor = Color(LocalAppTheme.current.backgroundColor),
                                         onDismissRequest = { isToolbarMenuOpen = false }
                                     ) {
-                                        DropdownMenuItem(
-                                            text = {
-                                                PrimaryText(
-                                                    R.string.action_refresh_mod_mail_messages_in_conversation
-                                                )
-                                            },
-                                            onClick = {
-                                                isToolbarMenuOpen = false
-                                                refreshConversationMessagesTrigger = !refreshConversationMessagesTrigger
-                                            }
-                                        )
+                                        conversation?.let {
+                                            DropdownMenuItem(
+                                                text = {
+                                                    PrimaryText(
+                                                        R.string.action_refresh_mod_mail_messages_in_conversation
+                                                    )
+                                                },
+                                                onClick = {
+                                                    isToolbarMenuOpen = false
+                                                    refreshConversationMessagesTrigger = !refreshConversationMessagesTrigger
+                                                }
+                                            )
+                                        }
 
-                                        DropdownMenuItem(
-                                            text = {
-                                                PrimaryText(
-                                                    R.string.action_user_mod_action
-                                                )
-                                            },
-                                            onClick = {
-                                                isToolbarMenuOpen = false
-                                                showUserActions = true
-                                            }
-                                        )
+                                        modMailUser?.let {
+                                            DropdownMenuItem(
+                                                text = {
+                                                    PrimaryText(
+                                                        R.string.action_user_mod_action
+                                                    )
+                                                },
+                                                onClick = {
+                                                    isToolbarMenuOpen = false
+                                                    showUserActions.value = true
+                                                }
+                                            )
 
-                                        DropdownMenuItem(
-                                            text = {
-                                                PrimaryText(
-                                                    R.string.action_view_user_info
-                                                )
-                                            },
-                                            onClick = {
-                                                isToolbarMenuOpen = false
-                                                showUserInfoStates = true
-                                            }
-                                        )
+                                            DropdownMenuItem(
+                                                text = {
+                                                    PrimaryText(
+                                                        R.string.action_view_user_info
+                                                    )
+                                                },
+                                                onClick = {
+                                                    isToolbarMenuOpen = false
+                                                    showUserInfoStates = true
+                                                }
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -286,6 +292,24 @@ class ModMailSingleConversationActivity : BaseActivity() {
                                     }
                                 }
                             }
+                        }
+                    }
+
+                    if (showUserActions.value) {
+                        modMailUser?.let {
+                            ModMailUserActionsSheet(
+                                modMailUser = it,
+                                showUserActions = showUserActions,
+                                toggleBan = {
+
+                                },
+                                toggleMute = {
+
+                                },
+                                toggleApproval = {
+
+                                }
+                            )
                         }
                     }
                 }

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -20,6 +19,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.LoadingIndicator
@@ -27,6 +27,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,8 +54,10 @@ import ml.docilealligator.infinityforreddit.activities.ViewUserDetailActivity
 import ml.docilealligator.infinityforreddit.customviews.LinearLayoutManagerBugFixed
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomCircularWavyProgressIndicator
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomHorizontalDivider
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomModalBottomSheet
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextButton
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextField
+import ml.docilealligator.infinityforreddit.customviews.compose.IconTextRowButton
 import ml.docilealligator.infinityforreddit.customviews.compose.LocalAppTheme
 import ml.docilealligator.infinityforreddit.customviews.compose.LocalTypography
 import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryText
@@ -66,9 +69,11 @@ import ml.docilealligator.infinityforreddit.markdown.MarkdownUtils
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModAction
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModActionType
+import ml.docilealligator.infinityforreddit.moderation.modmail.ModMailUser
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModMessage
 import ml.docilealligator.infinityforreddit.state.DataLoadState
 import ml.docilealligator.infinityforreddit.utils.Utils
+import ml.docilealligator.infinityforreddit.viewmodels.ModUserAction
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -554,5 +559,161 @@ fun ModActionView(conversation: Conversation, modAction: ModAction) {
         )
 
         CustomHorizontalDivider(modifier = Modifier.padding(top = 12.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ModMailUserActionsSheet(
+    modMailUser: ModMailUser,
+    showUserActions: MutableState<Boolean>,
+    toggleBan: () -> Unit,
+    toggleMute: () -> Unit,
+    toggleApproval: () -> Unit
+) {
+    val context = LocalContext.current
+    CustomModalBottomSheet(onDismissRequest = { showUserActions.value = false }) {
+        UserText(
+            "u/${modMailUser.name}",
+            modifier = Modifier.padding(16.dp),
+            fontSize = LocalTypography.current.fontSize.size18,
+            fontWeight = FontWeight.Bold
+        )
+
+        IconTextRowButton(
+            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(if (modMailUser.isBanned()) R.string.unban else R.string.ban),
+            drawableResource = if (modMailUser.isBanned()) R.drawable.ic_unlock_24dp else R.drawable.ic_ban_rounded_24dp
+        ) {
+            /*if (!modMailUser.isBanned()) {
+                showUserActions.value = false
+                showBanBottomSheet = true
+                return@IconTextRowButton
+            }
+
+            scope.launch {
+                try {
+                    if (!conversationViewModel.executeUserAction(
+                            conversation,
+                            ModUserAction.UNBAN,
+                            getRepository(page)
+                        )) {
+                        modMailUser.unban()
+                    }
+
+                    Toast.makeText(
+                        this@ModMailActivity,
+                        getString(R.string.unbanned),
+                        Toast.LENGTH_SHORT
+                    ).show()
+
+                    refreshConversationMessagesTrigger.value = !refreshConversationMessagesTrigger.value
+                } catch (e: Exception) {
+                    if (e is CancellationException) {
+                        throw e
+                    }
+
+                    e.printStackTrace()
+
+                    Toast.makeText(this@ModMailActivity, e.message?.let { message ->
+                        getString(R.string.unban_failed_with_reason, message)
+                    } ?: getString(R.string.unban_failed), Toast.LENGTH_SHORT).show()
+                }
+            }
+
+            showUserActions.value = false*/
+            toggleBan()
+        }
+
+        IconTextRowButton(
+            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(if (modMailUser.isMuted()) R.string.unmute else R.string.mute),
+            drawableResource = if (modMailUser.isMuted()) R.drawable.ic_unmute_24dp else R.drawable.ic_mute_24dp
+        ) {
+            /*if (!modMailUser.isMuted()) {
+                showUserActions.value = false
+                showMuteBottomSheet = true
+                return@IconTextRowButton
+            }
+
+            scope.launch {
+                try {
+                    if (!conversationViewModel.executeUserAction(
+                            conversation,
+                            ModUserAction.UNMUTE,
+                            getRepository(page)
+                        )) {
+                        modMailUser.unmute()
+                    }
+
+                    Toast.makeText(
+                        this@ModMailActivity,
+                        getString(R.string.unmuted),
+                        Toast.LENGTH_SHORT
+                    ).show()
+
+                    refreshConversationMessagesTrigger.value = !refreshConversationMessagesTrigger.value
+                } catch (e: Exception) {
+                    if (e is CancellationException) {
+                        throw e
+                    }
+
+                    e.printStackTrace()
+
+                    Toast.makeText(this@ModMailActivity, e.message?.let { message ->
+                        getString(R.string.unmute_failed_with_reason, message)
+                    } ?: getString(R.string.unmute_failed), Toast.LENGTH_SHORT).show()
+                }
+            }
+
+            showUserActions.value = false*/
+            toggleMute()
+        }
+
+        IconTextRowButton(
+            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(if (modMailUser.isApproved()) R.string.remove_from_approved_users else R.string.approve),
+            drawableResource = if (modMailUser.isApproved()) R.drawable.ic_unapprove_rounded_24dp else R.drawable.ic_approve_rounded_24dp
+        ) {
+            /*scope.launch {
+                try {
+                    if (!conversationViewModel.executeUserAction(
+                            conversation,
+                            if (modMailUser.isApproved()) ModUserAction.DISAPPROVE else ModUserAction.APPROVE,
+                            getRepository(page)
+                        )) {
+                        modMailUser.setApproved(!modMailUser.isApproved())
+
+                        Toast.makeText(
+                            this@ModMailActivity,
+                            getString(if (modMailUser.isApproved()) R.string.approved else R.string.disapproved),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        // Still the old modMailUser, no new approval info.
+                        Toast.makeText(
+                            this@ModMailActivity,
+                            getString(if (modMailUser.isApproved()) R.string.disapproved else R.string.approved),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+
+                    refreshConversationMessagesTrigger.value = !refreshConversationMessagesTrigger.value
+                } catch (e: Exception) {
+                    if (e is CancellationException) {
+                        throw e
+                    }
+
+                    e.printStackTrace()
+
+                    Toast.makeText(this@ModMailActivity, e.message?.let { message ->
+                        getString(if (modMailUser.isApproved()) R.string.disapprove_failed_with_reason else R.string.approve_failed_with_reason, message)
+                    } ?: getString(if (modMailUser.isApproved()) R.string.disapprove_failed else R.string.approve_failed), Toast.LENGTH_SHORT).show()
+                }
+            }
+
+            showUserActions.value = false*/
+            toggleApproval()
+        }
     }
 }

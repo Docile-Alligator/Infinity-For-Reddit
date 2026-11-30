@@ -119,6 +119,7 @@ import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.bottomsheetfragments.UrlMenuBottomSheetFragment
 import ml.docilealligator.infinityforreddit.composescreens.ConversationDetailsView
+import ml.docilealligator.infinityforreddit.composescreens.ModMailUserActionsSheet
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper
 import ml.docilealligator.infinityforreddit.customviews.LinearLayoutManagerBugFixed
 import ml.docilealligator.infinityforreddit.customviews.compose.AppTheme
@@ -1014,32 +1015,23 @@ class ModMailActivity : BaseActivity() {
         } else if (showUserActions.value) {
             navigator.currentDestination?.contentKey?.let { conversation ->
                 modMailUser?.let {
-                    CustomModalBottomSheet(onDismissRequest = { showUserActions.value = false }) {
-                        UserText(
-                            "u/${it.name}",
-                            modifier = Modifier.padding(16.dp),
-                            fontSize = LocalTypography.current.fontSize.size18,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        IconTextRowButton(
-                            modifier = Modifier.fillMaxWidth(),
-                            text = stringResource(if (it.isBanned()) R.string.unban else R.string.ban),
-                            drawableResource = if (it.isBanned()) R.drawable.ic_unlock_24dp else R.drawable.ic_ban_rounded_24dp
-                        ) {
+                    ModMailUserActionsSheet(
+                        modMailUser = it,
+                        showUserActions = showUserActions,
+                        toggleBan = {
                             if (!it.isBanned()) {
                                 showUserActions.value = false
                                 showBanBottomSheet = true
-                                return@IconTextRowButton
+                                return@ModMailUserActionsSheet
                             }
 
                             scope.launch {
                                 try {
                                     if (!conversationViewModel.executeUserAction(
-                                        conversation,
-                                        ModUserAction.UNBAN,
-                                        getRepository(page)
-                                    )) {
+                                            conversation,
+                                            ModUserAction.UNBAN,
+                                            getRepository(page)
+                                        )) {
                                         it.unban()
                                     }
 
@@ -1064,26 +1056,21 @@ class ModMailActivity : BaseActivity() {
                             }
 
                             showUserActions.value = false
-                        }
-
-                        IconTextRowButton(
-                            modifier = Modifier.fillMaxWidth(),
-                            text = stringResource(if (it.isMuted()) R.string.unmute else R.string.mute),
-                            drawableResource = if (it.isMuted()) R.drawable.ic_unmute_24dp else R.drawable.ic_mute_24dp
-                        ) {
+                        },
+                        toggleMute = {
                             if (!it.isMuted()) {
                                 showUserActions.value = false
                                 showMuteBottomSheet = true
-                                return@IconTextRowButton
+                                return@ModMailUserActionsSheet
                             }
 
                             scope.launch {
                                 try {
                                     if (!conversationViewModel.executeUserAction(
-                                        conversation,
-                                        ModUserAction.UNMUTE,
-                                        getRepository(page)
-                                    )) {
+                                            conversation,
+                                            ModUserAction.UNMUTE,
+                                            getRepository(page)
+                                        )) {
                                         it.unmute()
                                     }
 
@@ -1108,20 +1095,15 @@ class ModMailActivity : BaseActivity() {
                             }
 
                             showUserActions.value = false
-                        }
-
-                        IconTextRowButton(
-                            modifier = Modifier.fillMaxWidth(),
-                            text = stringResource(if (it.isApproved()) R.string.remove_from_approved_users else R.string.approve),
-                            drawableResource = if (it.isApproved()) R.drawable.ic_unapprove_rounded_24dp else R.drawable.ic_approve_rounded_24dp
-                        ) {
+                        },
+                        toggleApproval = {
                             scope.launch {
                                 try {
                                     if (!conversationViewModel.executeUserAction(
-                                        conversation,
-                                        if (it.isApproved()) ModUserAction.DISAPPROVE else ModUserAction.APPROVE,
-                                        getRepository(page)
-                                    )) {
+                                            conversation,
+                                            if (it.isApproved()) ModUserAction.DISAPPROVE else ModUserAction.APPROVE,
+                                            getRepository(page)
+                                        )) {
                                         it.setApproved(!it.isApproved())
 
                                         Toast.makeText(
@@ -1154,7 +1136,7 @@ class ModMailActivity : BaseActivity() {
 
                             showUserActions.value = false
                         }
-                    }
+                    )
                 }
             }
         } else if (showUserInfo.value) {
