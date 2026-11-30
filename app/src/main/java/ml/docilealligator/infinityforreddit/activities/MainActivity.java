@@ -439,7 +439,7 @@ public class MainActivity extends BaseActivity implements SortTypeSelectionCallb
                                 .setPositiveButton(R.string.yes, (dialogInterface, i)
                                         -> {
                                     setEnabled(false);
-                                    triggerBackPress();
+                                    finish();
                                     setEnabled(true);
                                 })
                                 .setNegativeButton(R.string.no, null)
