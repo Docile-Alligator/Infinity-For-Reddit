@@ -27,7 +27,6 @@ class ModMailConversationViewModel(
     private val redditRoomDatabase: RedditDataRoomDatabase,
     private val oauthRetrofit: Retrofit,
     private val accessToken: String,
-    private val accountName: String,
     private val sharedPreferences: SharedPreferences
 ) : ViewModel() {
     private val _currentState = MutableStateFlow(ModMailState.ALL)
@@ -251,11 +250,10 @@ class ModMailConversationViewModel(
         private val redditRoomDatabase: RedditDataRoomDatabase,
         private val oauthRetrofit: Retrofit,
         private val accessToken: String,
-        private val accountName: String,
         private val sharedPreferences: SharedPreferences
     ) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return ModMailConversationViewModel(redditRoomDatabase, oauthRetrofit, accessToken, accountName, sharedPreferences) as T
+            return ModMailConversationViewModel(redditRoomDatabase, oauthRetrofit, accessToken, sharedPreferences) as T
         }
     }
 }

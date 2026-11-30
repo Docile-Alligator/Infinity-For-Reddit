@@ -132,7 +132,6 @@ import ml.docilealligator.infinityforreddit.customviews.compose.FilledLoadingBut
 import ml.docilealligator.infinityforreddit.customviews.compose.IconTextRowButton
 import ml.docilealligator.infinityforreddit.customviews.compose.LocalAppTheme
 import ml.docilealligator.infinityforreddit.customviews.compose.LocalTypography
-import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryIcon
 import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryText
 import ml.docilealligator.infinityforreddit.customviews.compose.SecondaryText
 import ml.docilealligator.infinityforreddit.customviews.compose.SubredditText
@@ -193,7 +192,7 @@ class ModMailActivity : BaseActivity() {
         }
 
         conversationViewModel = ViewModelProvider.create(this, ModMailConversationViewModel.Factory(
-            mRedditDataRoomDatabase, mOauthRetrofit, accessToken!!, accountName, mSharedPreferences))[ModMailConversationViewModel::class]
+            mRedditDataRoomDatabase, mOauthRetrofit, accessToken!!, mSharedPreferences))[ModMailConversationViewModel::class]
 
         val windowInsetsController = WindowInsetsControllerCompat(window, window.decorView)
         windowInsetsController.isAppearanceLightStatusBars = customThemeWrapper.isLightStatusBar
