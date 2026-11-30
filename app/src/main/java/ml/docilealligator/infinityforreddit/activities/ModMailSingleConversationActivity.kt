@@ -12,15 +12,9 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -28,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults.enterAlwaysScrollBehavior
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.ViewModelProvider
@@ -49,6 +43,7 @@ import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.bottomsheetfragments.UrlMenuBottomSheetFragment
 import ml.docilealligator.infinityforreddit.composescreens.ConversationDetailsView
 import ml.docilealligator.infinityforreddit.composescreens.ModMailUserActionsSheet
+import ml.docilealligator.infinityforreddit.composescreens.ModMailUserInfoSheet
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper
 import ml.docilealligator.infinityforreddit.customviews.compose.AppTheme
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomFilledButton
@@ -61,6 +56,7 @@ import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
 import ml.docilealligator.infinityforreddit.markdown.MarkdownUtils
 import ml.docilealligator.infinityforreddit.repositories.ModMailSingleConversationRepository
 import ml.docilealligator.infinityforreddit.state.DataLoadState
+import ml.docilealligator.infinityforreddit.utils.SharedPreferencesUtils
 import ml.docilealligator.infinityforreddit.viewmodels.ModMailSingleConversationViewModel
 import retrofit2.Retrofit
 import javax.inject.Inject
@@ -81,6 +77,7 @@ class ModMailSingleConversationActivity : BaseActivity() {
     @Inject
     lateinit var mCustomThemeWrapper: CustomThemeWrapper
     lateinit var viewModel: ModMailSingleConversationViewModel
+    lateinit var mTimeFormatPattern: String
 
     companion object {
         private const val EXTRA_MOD_MAIL_ID = "EMMI"
@@ -121,6 +118,11 @@ class ModMailSingleConversationActivity : BaseActivity() {
         val windowInsetsController = WindowInsetsControllerCompat(window, window.decorView)
         windowInsetsController.isAppearanceLightStatusBars = customThemeWrapper.isLightStatusBar
 
+        mTimeFormatPattern = mSharedPreferences.getString(
+            SharedPreferencesUtils.TIME_FORMAT_KEY,
+            SharedPreferencesUtils.TIME_FORMAT_DEFAULT_VALUE
+        ) ?: SharedPreferencesUtils.TIME_FORMAT_DEFAULT_VALUE
+
         setContent {
             AppTheme(customThemeWrapper.themeType, mSharedPreferences) {
                 val scrollBehavior = enterAlwaysScrollBehavior()
@@ -128,7 +130,7 @@ class ModMailSingleConversationActivity : BaseActivity() {
                 var isToolbarMenuOpen by remember { mutableStateOf(false) }
                 var refreshConversationMessagesTrigger by remember { mutableStateOf(false) }
                 val showUserActions = remember { mutableStateOf(false) }
-                var showUserInfoStates by remember { mutableStateOf(false) }
+                var showUserInfo = remember { mutableStateOf(false) }
 
                 val loadState by viewModel.loadState.collectAsStateWithLifecycle()
 
@@ -233,7 +235,7 @@ class ModMailSingleConversationActivity : BaseActivity() {
                                                 },
                                                 onClick = {
                                                     isToolbarMenuOpen = false
-                                                    showUserInfoStates = true
+                                                    showUserInfo.value = true
                                                 }
                                             )
                                         }
@@ -310,6 +312,30 @@ class ModMailSingleConversationActivity : BaseActivity() {
 
                                 }
                             )
+                        }
+                    } else if (showUserInfo.value) {
+                        conversation?.let { conversation ->
+                            modMailUser?.let { modMailUser ->
+                                val userData by viewModel.userData.collectAsStateWithLifecycle()
+
+                                val markwonAdapter = remember {
+                                    MarkdownUtils.createCustomTablesAdapter(this@ModMailSingleConversationActivity)
+                                }
+
+                                LaunchedEffect(Unit) {
+                                    viewModel.loadUserData(modMailUser.name)
+                                }
+
+                                ModMailUserInfoSheet(
+                                    conversation = conversation,
+                                    modMailUser = modMailUser,
+                                    userData = userData,
+                                    markwon = markwon,
+                                    markwonAdapter = markwonAdapter,
+                                    timeFormatPattern = mTimeFormatPattern,
+                                    showUserInfo = showUserInfo
+                                )
+                            }
                         }
                     }
                 }

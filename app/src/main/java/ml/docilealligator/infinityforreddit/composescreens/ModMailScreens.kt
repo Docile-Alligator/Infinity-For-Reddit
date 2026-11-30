@@ -2,6 +2,7 @@ package ml.docilealligator.infinityforreddit.composescreens
 
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,12 +11,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -35,6 +40,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -43,16 +49,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.net.toUri
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
+import com.bumptech.glide.integration.compose.GlideImage
+import com.bumptech.glide.integration.compose.placeholder
+import com.bumptech.glide.request.RequestOptions
 import io.noties.markwon.Markwon
+import jp.wasabeef.glide.transformations.RoundedCornersTransformation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.activities.BaseActivity
+import ml.docilealligator.infinityforreddit.activities.LinkResolverActivity
 import ml.docilealligator.infinityforreddit.activities.ViewSubredditDetailActivity
 import ml.docilealligator.infinityforreddit.activities.ViewUserDetailActivity
 import ml.docilealligator.infinityforreddit.customviews.LinearLayoutManagerBugFixed
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomCircularWavyProgressIndicator
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomFilledButton
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomHorizontalDivider
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomModalBottomSheet
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextButton
@@ -60,20 +74,27 @@ import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextField
 import ml.docilealligator.infinityforreddit.customviews.compose.IconTextRowButton
 import ml.docilealligator.infinityforreddit.customviews.compose.LocalAppTheme
 import ml.docilealligator.infinityforreddit.customviews.compose.LocalTypography
+import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryIcon
 import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryText
 import ml.docilealligator.infinityforreddit.customviews.compose.SecondaryText
 import ml.docilealligator.infinityforreddit.customviews.compose.SendMessageIconButton
 import ml.docilealligator.infinityforreddit.customviews.compose.SubredditText
 import ml.docilealligator.infinityforreddit.customviews.compose.UserText
+import ml.docilealligator.infinityforreddit.customviews.compose.shimmer.ShimmerContainer
+import ml.docilealligator.infinityforreddit.customviews.compose.shimmer.ShimmerSurface
+import ml.docilealligator.infinityforreddit.markdown.CustomMarkwonAdapter
 import ml.docilealligator.infinityforreddit.markdown.MarkdownUtils
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModAction
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModActionType
+import ml.docilealligator.infinityforreddit.moderation.modmail.ModMailRecentComment
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModMailUser
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModMessage
+import ml.docilealligator.infinityforreddit.moderation.modmail.RecentConvo
 import ml.docilealligator.infinityforreddit.state.DataLoadState
+import ml.docilealligator.infinityforreddit.user.UserData
 import ml.docilealligator.infinityforreddit.utils.Utils
-import ml.docilealligator.infinityforreddit.viewmodels.ModUserAction
+import ml.docilealligator.infinityforreddit.utils.getFormattedTime
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -129,14 +150,6 @@ fun ConversationDetailsView(
 
             scope.launch {
                 try {
-                    /*conversationViewModel.sendMessage(
-                        conversation,
-                        newMessage,
-                        isAuthorHidden,
-                        isInternal,
-                        getRepository(page)
-                    )*/
-
                     sendMessageInConversation(
                         conversation,
                         newMessage,
@@ -571,7 +584,6 @@ fun ModMailUserActionsSheet(
     toggleMute: () -> Unit,
     toggleApproval: () -> Unit
 ) {
-    val context = LocalContext.current
     CustomModalBottomSheet(onDismissRequest = { showUserActions.value = false }) {
         UserText(
             "u/${modMailUser.name}",
@@ -585,43 +597,6 @@ fun ModMailUserActionsSheet(
             text = stringResource(if (modMailUser.isBanned()) R.string.unban else R.string.ban),
             drawableResource = if (modMailUser.isBanned()) R.drawable.ic_unlock_24dp else R.drawable.ic_ban_rounded_24dp
         ) {
-            /*if (!modMailUser.isBanned()) {
-                showUserActions.value = false
-                showBanBottomSheet = true
-                return@IconTextRowButton
-            }
-
-            scope.launch {
-                try {
-                    if (!conversationViewModel.executeUserAction(
-                            conversation,
-                            ModUserAction.UNBAN,
-                            getRepository(page)
-                        )) {
-                        modMailUser.unban()
-                    }
-
-                    Toast.makeText(
-                        this@ModMailActivity,
-                        getString(R.string.unbanned),
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    refreshConversationMessagesTrigger.value = !refreshConversationMessagesTrigger.value
-                } catch (e: Exception) {
-                    if (e is CancellationException) {
-                        throw e
-                    }
-
-                    e.printStackTrace()
-
-                    Toast.makeText(this@ModMailActivity, e.message?.let { message ->
-                        getString(R.string.unban_failed_with_reason, message)
-                    } ?: getString(R.string.unban_failed), Toast.LENGTH_SHORT).show()
-                }
-            }
-
-            showUserActions.value = false*/
             toggleBan()
         }
 
@@ -630,43 +605,6 @@ fun ModMailUserActionsSheet(
             text = stringResource(if (modMailUser.isMuted()) R.string.unmute else R.string.mute),
             drawableResource = if (modMailUser.isMuted()) R.drawable.ic_unmute_24dp else R.drawable.ic_mute_24dp
         ) {
-            /*if (!modMailUser.isMuted()) {
-                showUserActions.value = false
-                showMuteBottomSheet = true
-                return@IconTextRowButton
-            }
-
-            scope.launch {
-                try {
-                    if (!conversationViewModel.executeUserAction(
-                            conversation,
-                            ModUserAction.UNMUTE,
-                            getRepository(page)
-                        )) {
-                        modMailUser.unmute()
-                    }
-
-                    Toast.makeText(
-                        this@ModMailActivity,
-                        getString(R.string.unmuted),
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    refreshConversationMessagesTrigger.value = !refreshConversationMessagesTrigger.value
-                } catch (e: Exception) {
-                    if (e is CancellationException) {
-                        throw e
-                    }
-
-                    e.printStackTrace()
-
-                    Toast.makeText(this@ModMailActivity, e.message?.let { message ->
-                        getString(R.string.unmute_failed_with_reason, message)
-                    } ?: getString(R.string.unmute_failed), Toast.LENGTH_SHORT).show()
-                }
-            }
-
-            showUserActions.value = false*/
             toggleMute()
         }
 
@@ -675,45 +613,476 @@ fun ModMailUserActionsSheet(
             text = stringResource(if (modMailUser.isApproved()) R.string.remove_from_approved_users else R.string.approve),
             drawableResource = if (modMailUser.isApproved()) R.drawable.ic_unapprove_rounded_24dp else R.drawable.ic_approve_rounded_24dp
         ) {
-            /*scope.launch {
-                try {
-                    if (!conversationViewModel.executeUserAction(
-                            conversation,
-                            if (modMailUser.isApproved()) ModUserAction.DISAPPROVE else ModUserAction.APPROVE,
-                            getRepository(page)
-                        )) {
-                        modMailUser.setApproved(!modMailUser.isApproved())
+            toggleApproval()
+        }
+    }
+}
 
-                        Toast.makeText(
-                            this@ModMailActivity,
-                            getString(if (modMailUser.isApproved()) R.string.approved else R.string.disapproved),
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    } else {
-                        // Still the old modMailUser, no new approval info.
-                        Toast.makeText(
-                            this@ModMailActivity,
-                            getString(if (modMailUser.isApproved()) R.string.disapproved else R.string.approved),
-                            Toast.LENGTH_SHORT
-                        ).show()
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalGlideComposeApi::class)
+@Composable
+fun ModMailUserInfoSheet(
+    conversation: Conversation,
+    modMailUser: ModMailUser,
+    userData: UserData?,
+    markwon: Markwon,
+    markwonAdapter: CustomMarkwonAdapter,
+    timeFormatPattern: String,
+    showUserInfo: MutableState<Boolean>
+) {
+    val context = LocalContext.current
+
+    CustomModalBottomSheet(onDismissRequest = { showUserInfo.value = false }) {
+        val recentConvos = modMailUser.recentConvos.entries.toList().sortedByDescending { it.value.dateUTC }
+        val recentComments = modMailUser.recentComments.entries.toList().sortedByDescending { it.value.dateUTC }
+
+        LazyColumn {
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    userData?.let { userData ->
+                        GlideImage(
+                            modifier = Modifier
+                                .size(72.dp),
+                            model = userData.iconUrl,
+                            failure = placeholder(R.drawable.subreddit_default_icon),
+                            contentDescription = stringResource(R.string.content_description_user_avatar)
+                        ) {
+                            it.apply(RequestOptions.bitmapTransform(RoundedCornersTransformation(144, 0)))
+                        }
+
+                        UserText(
+                            "u/${modMailUser.name}",
+                            modifier = Modifier.padding(16.dp),
+                            fontSize = LocalTypography.current.fontSize.size18,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        CustomFilledButton(
+                            stringResId = R.string.view_profile
+                        ) {
+                            context.startActivity(Intent(context, ViewUserDetailActivity::class.java).apply {
+                                putExtra(ViewUserDetailActivity.EXTRA_USER_NAME_KEY, modMailUser.name)
+                            })
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp)
+                        ) {
+                            Column {
+                                PrimaryText(
+                                    R.string.post_karma,
+                                    fontWeight = FontWeight.Bold
+                                )
+
+                                PrimaryText(
+                                    userData.linkKarma.toString()
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.weight(1f))
+
+                            Column {
+                                PrimaryText(
+                                    R.string.comment_karma,
+                                    fontWeight = FontWeight.Bold
+                                )
+
+                                PrimaryText(
+                                    userData.commentKarma.toString()
+                                )
+                            }
+                        }
+                    } ?: run {
+                        ShimmerSurface {
+                            ShimmerContainer(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .size(72.dp)
+                                            .fillMaxWidth()
+                                            .height(16.dp)
+                                            .background(Color.Gray)
+                                    )
+                                }
+                            }
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                UserText(
+                                    "u/${modMailUser.name}",
+                                    modifier = Modifier.padding(16.dp),
+                                    fontSize = LocalTypography.current.fontSize.size18,
+                                    fontWeight = FontWeight.Bold
+                                )
+
+                                CustomFilledButton(
+                                    stringResId = R.string.view_profile
+                                ) {
+                                    context.startActivity(Intent(context, ViewUserDetailActivity::class.java).apply {
+                                        putExtra(ViewUserDetailActivity.EXTRA_USER_NAME_KEY, modMailUser.name)
+                                    })
+                                }
+                            }
+
+                            ShimmerContainer(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(16.dp)
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(0.25f)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(16.dp))
+                                                .fillMaxWidth()
+                                                .height(18.dp)
+                                                .background(Color.Gray)
+                                        )
+
+                                        Spacer(modifier = Modifier.height(8.dp))
+
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(16.dp))
+                                                .fillMaxWidth()
+                                                .height(18.dp)
+                                                .background(Color.Gray)
+                                        )
+                                    }
+
+                                    Spacer(modifier = Modifier.weight(0.5f))
+
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxHeight()
+                                            .weight(0.25f)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .fillMaxWidth()
+                                                .height(18.dp)
+                                                .background(Color.Gray)
+                                        )
+
+                                        Spacer(modifier = Modifier.height(8.dp))
+
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .fillMaxWidth()
+                                                .height(18.dp)
+                                                .background(Color.Gray)
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
 
-                    refreshConversationMessagesTrigger.value = !refreshConversationMessagesTrigger.value
-                } catch (e: Exception) {
-                    if (e is CancellationException) {
-                        throw e
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                    ) {
+                        conversation.owner?.let { owner ->
+                            owner.displayName?.let { subreddit ->
+                                if (owner.type.equals("subreddit")) {
+                                    PrimaryText(
+                                        stringResource(R.string.subreddit_activity, subreddit),
+                                        modifier = Modifier
+                                            .padding(bottom = 8.dp),
+                                        fontSize = LocalTypography.current.fontSize.size20
+                                    )
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.padding(top = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            PrimaryIcon(
+                                modifier = Modifier.size(24.dp),
+                                drawableId = if (modMailUser.isApproved()) R.drawable.ic_approved_user_rounded_24dp else R.drawable.ic_disapproved_user_rounded_24dp,
+                                contentDescription = stringResource(R.string.content_description_approval_info_icon)
+                            )
+
+                            Spacer(modifier = Modifier.width(16.dp))
+
+                            PrimaryText(
+                                if (modMailUser.isApproved()) R.string.approved_user else R.string.not_approved_user
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.padding(top = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            PrimaryIcon(
+                                modifier = Modifier.size(24.dp),
+                                drawableId = if (modMailUser.isBanned()) R.drawable.ic_ban_rounded_24dp else R.drawable.ic_check_circle_day_night_24dp,
+                                contentDescription = stringResource(R.string.content_description_ban_info_icon)
+                            )
+
+                            Spacer(modifier = Modifier.width(16.dp))
+
+                            if (modMailUser.isBanned()) {
+                                val bannedUntil = remember { getFormattedTime(modMailUser.banStatus.endDateUTC, timeFormatPattern) }
+
+                                Column {
+                                    PrimaryText(
+                                        R.string.banned_user
+                                    )
+
+                                    PrimaryText(
+                                        if (modMailUser.banStatus.isPermanent) {
+                                            stringResource(R.string.permanent)
+                                        } else {
+                                            stringResource(R.string.banned_until, bannedUntil)
+                                        }
+                                    )
+
+                                    PrimaryText(
+                                        stringResource(R.string.ban_reason, modMailUser.banStatus.reason)
+                                    )
+                                }
+                            } else {
+                                PrimaryText(
+                                    R.string.not_banned_user
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.padding(top = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            PrimaryIcon(
+                                modifier = Modifier.size(24.dp),
+                                drawableId = if (modMailUser.isMuted()) R.drawable.ic_mute_24dp else R.drawable.ic_unmute_24dp,
+                                contentDescription = stringResource(R.string.content_description_mute_info_icon)
+                            )
+
+                            Spacer(modifier = Modifier.width(16.dp))
+
+                            Column {
+                                if (modMailUser.isMuted()) {
+                                    PrimaryText(
+                                        R.string.muted_user
+                                    )
+
+                                    modMailUser.muteStatus.endDate?.let {
+                                        val mutedUntil = remember { getFormattedTime(modMailUser.muteStatus.endDateUTC, timeFormatPattern) }
+
+                                        PrimaryText(
+                                            stringResource(R.string.muted_until, mutedUntil)
+                                        )
+                                    }
+                                } else {
+                                    PrimaryText(
+                                        R.string.not_muted_user
+                                    )
+                                }
+
+                                PrimaryText(
+                                    stringResource(R.string.mute_count_info, modMailUser.muteStatus.muteCount)
+                                )
+                            }
+                        }
                     }
-
-                    e.printStackTrace()
-
-                    Toast.makeText(this@ModMailActivity, e.message?.let { message ->
-                        getString(if (modMailUser.isApproved()) R.string.disapprove_failed_with_reason else R.string.approve_failed_with_reason, message)
-                    } ?: getString(if (modMailUser.isApproved()) R.string.disapprove_failed else R.string.approve_failed), Toast.LENGTH_SHORT).show()
                 }
             }
 
-            showUserActions.value = false*/
-            toggleApproval()
+            if (recentConvos.isNotEmpty()) {
+                item {
+                    PrimaryText(
+                        R.string.recent_conversations,
+                        modifier = Modifier
+                            .padding(top = 16.dp, bottom = 4.dp)
+                            .padding(horizontal = 16.dp),
+                        fontSize = LocalTypography.current.fontSize.size20
+                    )
+                }
+
+                items(
+                    count = recentConvos.size,
+                    contentType = { _ -> 1 },
+                    key = { index -> recentConvos[index].value.id }
+                ) { index: Int ->
+                    RecentConvoView(recentConvos[index].value) {
+                        context.startActivity(Intent(context,
+                            LinkResolverActivity::class.java).apply {
+                            setData(recentConvos[index].value.permalink.toUri())
+                        })
+                    }
+                }
+            }
+
+            if (recentComments.isNotEmpty()) {
+                item {
+                    PrimaryText(
+                        R.string.recent_comments,
+                        modifier = Modifier
+                            .padding(top = 16.dp, bottom = 4.dp)
+                            .padding(horizontal = 16.dp),
+                        fontSize = LocalTypography.current.fontSize.size20
+                    )
+                }
+
+                items(
+                    count = recentComments.size,
+                    contentType = { _ -> 1 },
+                    key = { index -> recentComments[index].key }
+                ) { index: Int ->
+                    RecentCommentView(recentComments[index].value, markwon, markwonAdapter) {
+                        context.startActivity(
+                            Intent(context, LinkResolverActivity::class.java).apply {
+                                setData(recentComments[index].value.permalink.toUri())
+                            }
+                        )
+                    }
+                }
+            }
+
+            if (modMailUser.recentConvos.isNotEmpty() || modMailUser.recentComments.isNotEmpty()) {
+                item {
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+            }
         }
+    }
+}
+
+@Composable
+fun RecentConvoView(
+    recentConvo: RecentConvo,
+    onClick: () -> Unit
+) {
+    val context = LocalContext.current
+    val dateElapsedString = remember { Utils.getElapsedTime(context, recentConvo.dateUTC) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(vertical = 4.dp)
+            .background(
+                Color(LocalAppTheme.current.filledCardViewBackgroundColor),
+                shape = RoundedCornerShape(16.dp)
+            )
+            .clip(RoundedCornerShape(16.dp))
+            .clickable {
+                onClick()
+            }
+            .padding(16.dp),
+    ) {
+        SecondaryText(
+            stringResource(R.string.last_updated_with_time, dateElapsedString),
+            modifier = Modifier
+                .padding(bottom = 4.dp),
+            fontSize = LocalTypography.current.fontSize.size12
+        )
+
+        PrimaryText(
+            recentConvo.subject,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+fun RecentCommentView(
+    recentComment: ModMailRecentComment,
+    markwon: Markwon,
+    markwonAdapter: CustomMarkwonAdapter,
+    onClick: () -> Unit
+) {
+    val context = LocalContext.current
+    val dateElapsedString = remember { Utils.getElapsedTime(context, recentComment.dateUTC) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(vertical = 4.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Color(LocalAppTheme.current.filledCardViewBackgroundColor),
+                    shape = RoundedCornerShape(16.dp)
+                )
+                .clip(RoundedCornerShape(16.dp))
+                .padding(vertical = 16.dp),
+        ) {
+            SecondaryText(
+                dateElapsedString,
+                modifier = Modifier
+                    .padding(bottom = 4.dp)
+                    .padding(horizontal = 16.dp),
+                fontSize = LocalTypography.current.fontSize.size12
+            )
+
+            PrimaryText(
+                recentComment.title,
+                modifier = Modifier.padding(horizontal = 16.dp),
+                fontWeight = FontWeight.Bold
+            )
+
+            AndroidView(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp),
+                factory = { context ->
+                    markwonAdapter.setMarkdown(markwon, recentComment.comment)
+                    // Creates view
+                    RecyclerView(context).apply {
+                        isNestedScrollingEnabled = false
+                        layoutManager = LinearLayoutManagerBugFixed(context)
+                        adapter = markwonAdapter
+                    }
+                },
+                update = { view ->
+                    // View's been inflated or state read in this block has been updated
+                    // Add logic here if necessary
+
+                    // As selectedItem is read here, AndroidView will recompose
+                    // whenever the state changes
+                    // Example of Compose -> View communication
+                }
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(RoundedCornerShape(16.dp))
+                .clickable {
+                    onClick()
+                }
+        )
     }
 }
