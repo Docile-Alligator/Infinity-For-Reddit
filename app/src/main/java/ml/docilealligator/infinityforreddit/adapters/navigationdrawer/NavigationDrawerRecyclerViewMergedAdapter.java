@@ -141,6 +141,10 @@ public class NavigationDrawerRecyclerViewMergedAdapter {
         headerSectionRecyclerViewAdapter.setHideKarma(hideKarma);
     }
 
+    public void setIsMod(boolean isMod) {
+        moderationSectionRecyclerViewAdapter.setIsMod(isMod);
+    }
+
     public interface ItemClickListener {
         void onMenuClick(int stringId);
         void onSubscribedSubredditClick(String subredditName);

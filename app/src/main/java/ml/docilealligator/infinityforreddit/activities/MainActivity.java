@@ -1286,6 +1286,9 @@ public class MainActivity extends BaseActivity implements SortTypeSelectionCallb
                             mCurrentAccountSharedPreferences.edit().putInt(SharedPreferencesUtils.INBOX_COUNT, inboxCount).apply();
                             accountName = userData.getName();
                             mFetchUserInfoSuccess = true;
+                            if (adapter != null) {
+                                adapter.setIsMod(userData.isMod());
+                            }
                             EventBus.getDefault().post(new ChangeInboxCountEvent(inboxCount));
                         }
 

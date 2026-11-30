@@ -20,11 +20,12 @@ class ModerationSectionRecyclerViewAdapter(
     private val navigationDrawerSharedPreferences: SharedPreferences,
     private val itemClickListener: NavigationDrawerRecyclerViewMergedAdapter.ItemClickListener
 ): RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    private var isMod = false
+
     private val VIEW_TYPE_MENU_GROUP_TITLE: Int = 1
     private val VIEW_TYPE_MENU_ITEM: Int = 2
     private val MODERATION_SECTION_ITEMS: Int = 1
 
-    private val resources: Resources = baseActivity.getResources()
     private val primaryTextColor: Int = customThemeWrapper.primaryTextColor
     private val secondaryTextColor: Int = customThemeWrapper.secondaryTextColor
     private val primaryIconColor: Int = customThemeWrapper.primaryIconColor
@@ -110,7 +111,16 @@ class ModerationSectionRecyclerViewAdapter(
     }
 
     override fun getItemCount(): Int {
-        return if (collapsePreferencesSection) 1 else MODERATION_SECTION_ITEMS + 1
+        return if (isMod) {
+            if (collapsePreferencesSection) 1 else MODERATION_SECTION_ITEMS + 1
+        } else {
+            0
+        }
+    }
+
+    fun setIsMod(isMod: Boolean) {
+        this.isMod = isMod
+        notifyDataSetChanged()
     }
 
     inner class MenuGroupTitleViewHolder internal constructor(var binding: ItemNavDrawerMenuGroupTitleBinding) :
