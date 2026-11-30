@@ -79,6 +79,9 @@ class CopyMultiRedditActivityViewModel(
                         is APIError.MessageRes -> _copyMultiRedditState.value = ActionState.Error(
                             ActionStateError.MessageRes(error.resId)
                         )
+                        is APIError.ResponseCode -> ActionState.Error(
+                            ActionStateError.Message(error.code.toString())
+                        )
                     }
                 }
             }

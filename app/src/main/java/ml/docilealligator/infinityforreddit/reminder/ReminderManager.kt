@@ -102,8 +102,8 @@ class ReminderManager(
                 context.getString(R.string.reminder),
                 reminder.content,
                 context.getString(if (reminder.commentId.isNotEmpty()) R.string.comment else R.string.post),
-                NotificationUtils.CHANNEL_ID_NEW_MESSAGES,
-                NotificationUtils.CHANNEL_NEW_MESSAGES,
+                NotificationUtils.CHANNEL_ID_REMINDERS,
+                NotificationUtils.CHANNEL_REMINDERS,
                 NotificationUtils.GROUP_REMINDER, customThemeWrapper.colorPrimaryLightTheme
             )
 

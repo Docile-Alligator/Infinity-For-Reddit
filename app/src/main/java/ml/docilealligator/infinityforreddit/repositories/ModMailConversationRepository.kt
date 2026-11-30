@@ -1,11 +1,6 @@
 package ml.docilealligator.infinityforreddit.repositories
 
 import android.content.SharedPreferences
-import android.util.Log
-import androidx.compose.runtime.ShouldPauseCallback
-import androidx.paging.LoadState
-import com.google.gson.Gson
-import com.google.gson.GsonBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,16 +9,12 @@ import kotlinx.coroutines.withContext
 import ml.docilealligator.infinityforreddit.state.DataLoadState
 import ml.docilealligator.infinityforreddit.apis.RedditAPIKt
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
-import ml.docilealligator.infinityforreddit.moderation.modmail.ModAction
-import ml.docilealligator.infinityforreddit.moderation.modmail.ModActionType
-import ml.docilealligator.infinityforreddit.moderation.modmail.ModActionTypeDeserializer
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModMailUser
+import ml.docilealligator.infinityforreddit.moderation.modmail.parseConversations
 import ml.docilealligator.infinityforreddit.utils.APIUtils
-import ml.docilealligator.infinityforreddit.utils.JSONUtils
 import ml.docilealligator.infinityforreddit.viewmodels.ModConversationAction
 import ml.docilealligator.infinityforreddit.viewmodels.ModMailState
 import ml.docilealligator.infinityforreddit.viewmodels.ModUserAction
-import org.json.JSONObject
 import retrofit2.Retrofit
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -91,7 +82,9 @@ class ModMailConversationRepository(
 
             if (response.isSuccessful) {
                 response.body()?.let { body ->
-                    val conversations: MutableList<Conversation>? = parseConversations(body)
+                    val conversations: MutableList<Conversation>? = withContext(Dispatchers.Default) {
+                        parseConversations(body)
+                    }
                     conversations?.let {
                         val deduplicatedValue = it.filter { conversation ->
                             conversation.id?.let { id ->
@@ -126,47 +119,6 @@ class ModMailConversationRepository(
                 throw e
             } else {
                 _loadState.value = DataLoadState.Error(e.message ?: "Error loading conversations")
-            }
-        }
-    }
-
-    private suspend fun parseConversations(response: String): MutableList<Conversation>? {
-        return withContext(Dispatchers.Default) {
-            val json = JSONObject(response)
-            val conversationIdsArray = json.getJSONArray(JSONUtils.CONVERSATION_IDS_KEY)
-            if (conversationIdsArray.length() == 0) {
-                null
-            } else {
-                val gson = GsonBuilder()
-                    .registerTypeAdapter(
-                        ModActionType::class.java,
-                        ModActionTypeDeserializer()
-                    )
-                    .create()
-                val conversations: MutableList<Conversation> = mutableListOf()
-
-                for (i in 0 until conversationIdsArray.length()) {
-                    val conversationId = conversationIdsArray.getString(i)
-                    try {
-                        conversations.add(
-                            Conversation.parseConversation(
-                                gson,
-                                json.getJSONObject(JSONUtils.CONVERSATIONS_KEY)
-                                    .getString(conversationId),
-                                json.getJSONObject(JSONUtils.MESSAGES_KEY),
-                                if (json.has(JSONUtils.MOD_ACTIONS_KEY)) json.getJSONObject(
-                                    JSONUtils.MOD_ACTIONS_KEY
-                                ) else null
-                            )
-                        )
-                    } catch (e: kotlinx.coroutines.CancellationException) {
-                        throw e
-                    } catch (ignore: Exception) {
-                        ignore.printStackTrace()
-                    }
-                }
-
-                conversations
             }
         }
     }

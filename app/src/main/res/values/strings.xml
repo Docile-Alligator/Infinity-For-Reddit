@@ -393,6 +393,8 @@
     <string name="notification_summary_message">New Message</string>
     <string name="notification_summary_subreddit">Subreddit</string>
     <string name="notification_summary_award">Award</string>
+    <string name="notification_summary_mod_mail_message">Mod Mail Message</string>
+    <string name="notification_summary_mod_mail_action">Mod Mail Action</string>
     <string name="notification_new_messages">%1$d New Messages</string>
 
     <string name="label_account">Account</string>

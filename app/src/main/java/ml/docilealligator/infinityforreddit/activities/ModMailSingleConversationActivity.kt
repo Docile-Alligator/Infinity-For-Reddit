@@ -89,6 +89,12 @@ class ModMailSingleConversationActivity : BaseActivity() {
                 }
             )
         }
+
+        fun getModMailSingleConversationActivityIntent(context: Context, modMailId: String): Intent {
+            return Intent(context, ModMailSingleConversationActivity::class.java).apply {
+                putExtra(EXTRA_MOD_MAIL_ID, modMailId)
+            }
+        }
     }
 
     @OptIn(ExperimentalMaterial3Api::class)

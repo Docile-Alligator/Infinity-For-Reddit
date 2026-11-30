@@ -403,4 +403,9 @@ interface RedditAPIKt {
     suspend fun getModMailSubreddits(
         @HeaderMap headers: Map<String, String>
     ): Response<String>
+
+    @GET("/api/mod/conversations?state=all&sort=unread")
+    fun getUnreadModMailForNotification(
+        @HeaderMap headers: Map<String, String>
+    ): Call<String>
 }

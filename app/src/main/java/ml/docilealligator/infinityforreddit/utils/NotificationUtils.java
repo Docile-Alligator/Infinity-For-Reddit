@@ -12,6 +12,10 @@ public class NotificationUtils {
     public static final String CHANNEL_SUBMIT_POST = "Submit Post";
     public static final String CHANNEL_ID_NEW_MESSAGES = "new_messages";
     public static final String CHANNEL_NEW_MESSAGES = "New Messages";
+    public static final String CHANNEL_ID_REMINDERS = "reminders";
+    public static final String CHANNEL_REMINDERS = "Reminders";
+    public static final String CHANNEL_ID_NEW_MOD_MAIL_MESSAGES = "new_mod_mail_messages";
+    public static final String CHANNEL_NEW_MOD_MAIL_MESSAGES = "New Mod Mail Messages";
     public static final String CHANNEL_ID_DOWNLOAD_REDDIT_VIDEO = "download_reddit_video";
     public static final String CHANNEL_DOWNLOAD_REDDIT_VIDEO = "Download Reddit Video";
     public static final String CHANNEL_ID_DOWNLOAD_VIDEO = "download_video";
@@ -32,7 +36,9 @@ public class NotificationUtils {
     public static final int REMINDER_NOTIFICATION_ID = 80000;
 
     private static final int SUMMARY_BASE_ID_UNREAD_MESSAGE = 0;
-    private static final int NOTIFICATION_BASE_ID_UNREAD_MESSAGE = 1;
+    private static final int SUMMARY_BASE_ID_UNREAD_MODMAIL = 2;
+    private static final int NOTIFICATION_BASE_ID_UNREAD_MESSAGE = 4;
+    private static final int NOTIFICATION_BASE_ID_UNREAD_MODMAIL = 6;
 
     private static final String GROUP_USER_BASE = "ml.docilealligator.infinityforreddit.";
     public static final String GROUP_REMINDER = "ml.docilealligator.infinityforreddit.reminder@group";
@@ -88,10 +94,18 @@ public class NotificationUtils {
     }
 
     public static int getSummaryIdUnreadMessage(int accountIndex) {
-        return SUMMARY_BASE_ID_UNREAD_MESSAGE + accountIndex * 1000;
+        return SUMMARY_BASE_ID_UNREAD_MESSAGE * 1000 + accountIndex * 100;
+    }
+
+    public static int getSummaryIdUnreadModMail(int accountIndex) {
+        return SUMMARY_BASE_ID_UNREAD_MODMAIL * 1000 + accountIndex * 100;
     }
 
     public static int getNotificationIdUnreadMessage(int accountIndex, int messageIndex) {
-        return NOTIFICATION_BASE_ID_UNREAD_MESSAGE + accountIndex * 1000 + messageIndex;
+        return NOTIFICATION_BASE_ID_UNREAD_MESSAGE * 1000 + accountIndex * 100 + messageIndex;
+    }
+
+    public static int getNotificationIdUnreadModMail(int accountIndex, int messageIndex) {
+        return NOTIFICATION_BASE_ID_UNREAD_MODMAIL * 1000 + accountIndex * 100 + messageIndex;
     }
 }

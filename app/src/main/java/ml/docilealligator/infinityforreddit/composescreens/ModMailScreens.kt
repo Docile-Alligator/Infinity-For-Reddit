@@ -86,7 +86,6 @@ import ml.docilealligator.infinityforreddit.markdown.CustomMarkwonAdapter
 import ml.docilealligator.infinityforreddit.markdown.MarkdownUtils
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModAction
-import ml.docilealligator.infinityforreddit.moderation.modmail.ModActionType
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModMailRecentComment
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModMailUser
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModMessage
@@ -551,22 +550,7 @@ fun ModActionView(conversation: Conversation, modAction: ModAction) {
         }
 
         PrimaryText(
-            stringResource(when (modAction.actionType) {
-                ModActionType.HIGHLIGHT -> R.string.mod_action_highlighted_by
-                ModActionType.UN_HIGHLIGHT -> R.string.mod_action_unhighlighted_by
-                ModActionType.ARCHIVE -> R.string.mod_action_archived_by
-                ModActionType.UN_ARCHIVE -> R.string.mod_action_unarchived_by
-                ModActionType.REPORTED_TO_ADMINS -> R.string.mod_action_reported_to_admins_by
-                ModActionType.MUTE -> R.string.mod_action_muted_by
-                ModActionType.UN_MUTE -> R.string.mod_action_unmuted_by
-                ModActionType.BANNED -> R.string.mod_action_banned_by
-                ModActionType.UNBANNED -> R.string.mod_action_unbanned_by
-                ModActionType.APPROVED -> R.string.mod_action_approved_by
-                ModActionType.DISAPPROVED -> R.string.mod_action_disapproved_by
-                ModActionType.FILTERED -> R.string.mod_action_filtered_by
-                ModActionType.UNFILTERED -> R.string.mod_action_unfiltered_by
-                ModActionType.UNKNOWN -> R.string.mod_action_unknown_action_by
-            }, modAction.author?.name?.let {"u/$it"} ?: stringResource(R.string.mod_action_unknown_user)),
+            stringResource(modAction.actionType.partialStringResId, modAction.author?.name?.let {"u/$it"} ?: stringResource(R.string.mod_action_unknown_user)),
             modifier = Modifier.padding(16.dp),
             fontWeight = FontWeight.Bold
         )
