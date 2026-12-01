@@ -23,7 +23,7 @@ import retrofit2.Retrofit
 class ModMailSingleConversationViewModel(
     private val redditRoomDatabase: RedditDataRoomDatabase,
     private val oauthRetrofit: Retrofit,
-    private val accessToken: String,
+    private var accessToken: String?,
     private val repository: ModMailSingleConversationRepository
 ) : ViewModel() {
     private val _isSwitchingAccount = MutableStateFlow(false)
@@ -93,7 +93,7 @@ class ModMailSingleConversationViewModel(
             e.printStackTrace()
             _conversationMessagesDataLoadState.value = DataLoadState.Error(e.message ?: "Error refreshing the conversation")
 
-            if (e is kotlin.coroutines.cancellation.CancellationException) {
+            if (e is CancellationException) {
                 throw e
             }
         }
@@ -202,11 +202,18 @@ class ModMailSingleConversationViewModel(
     ): Account? {
         _isSwitchingAccount.value = true
 
-        return switchAccount(
+        val account = switchAccount(
             redditDataRoomDatabase,
             currentAccountSharedPreferences,
             newAccountName
         )
+
+        account?.let {
+            this.accessToken = account.accessToken
+            repository.setAccessToken(account.accessToken)
+        }
+
+        return account
     }
 
     fun setIsSwitchingAccount(value: Boolean) {
@@ -217,7 +224,7 @@ class ModMailSingleConversationViewModel(
     class Factory(
         private val redditRoomDatabase: RedditDataRoomDatabase,
         private val oauthRetrofit: Retrofit,
-        private val accessToken: String,
+        private val accessToken: String?,
         private val repository: ModMailSingleConversationRepository
     ) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {

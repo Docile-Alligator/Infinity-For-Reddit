@@ -116,7 +116,10 @@ class ModMailSingleConversationActivity : BaseActivity() {
 
         super.onCreate(savedInstanceState)
 
-        if (accessToken == null) {
+        val modMailId = intent.getStringExtra(EXTRA_MOD_MAIL_ID) ?: ""
+        val newAccountName = intent.getStringExtra(EXTRA_NEW_ACCOUNT_NAME)
+
+        if (accessToken == null && newAccountName == null) {
             Toast.makeText(this, R.string.login_first, Toast.LENGTH_SHORT).show()
             finish()
             return
@@ -130,12 +133,9 @@ class ModMailSingleConversationActivity : BaseActivity() {
             }
         }
 
-        val modMailId = intent.getStringExtra(EXTRA_MOD_MAIL_ID) ?: ""
-        val newAccountName = intent.getStringExtra(EXTRA_NEW_ACCOUNT_NAME)
-
         viewModel = ViewModelProvider.create(this, ModMailSingleConversationViewModel.Factory(
-            mRedditDataRoomDatabase, mOauthRetrofit, accessToken!!,
-            ModMailSingleConversationRepository(mOauthRetrofit, accessToken!!)))[ModMailSingleConversationViewModel::class]
+            mRedditDataRoomDatabase, mOauthRetrofit, accessToken,
+            ModMailSingleConversationRepository(mOauthRetrofit, accessToken)))[ModMailSingleConversationViewModel::class]
 
         newAccountName?.let {
             if (accountName == Account.ANONYMOUS_ACCOUNT || accountName != it) {
@@ -147,7 +147,7 @@ class ModMailSingleConversationActivity : BaseActivity() {
                         mCurrentAccountSharedPreferences,
                         it
                     )
-                    EventBus.getDefault().post(SwitchAccountEvent(javaClass.getName()))
+                    EventBus.getDefault().post(SwitchAccountEvent(this@ModMailSingleConversationActivity.javaClass.getName()))
                     Toast.makeText(this@ModMailSingleConversationActivity, R.string.account_switched, Toast.LENGTH_SHORT).show()
 
                     newAccount?.let { newAccount ->
@@ -156,6 +156,10 @@ class ModMailSingleConversationActivity : BaseActivity() {
                     }
 
                     viewModel.setIsSwitchingAccount(false)
+
+                    if (viewModel.conversation.value == null) {
+                        viewModel.fetchConversation(modMailId)
+                    }
                 }
             }
         }
@@ -411,7 +415,7 @@ class ModMailSingleConversationActivity : BaseActivity() {
             }
         }
 
-        if (viewModel.conversation.value == null) {
+        if (newAccountName == null && viewModel.conversation.value == null) {
             viewModel.fetchConversation(modMailId)
         }
     }

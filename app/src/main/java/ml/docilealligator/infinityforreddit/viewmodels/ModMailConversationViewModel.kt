@@ -28,7 +28,7 @@ import retrofit2.Retrofit
 class ModMailConversationViewModel(
     private val redditRoomDatabase: RedditDataRoomDatabase,
     private val oauthRetrofit: Retrofit,
-    private val accessToken: String,
+    private var accessToken: String?,
     private val sharedPreferences: SharedPreferences
 ) : ViewModel() {
     private val _isSwitchingAccount = MutableStateFlow(false)
@@ -257,11 +257,21 @@ class ModMailConversationViewModel(
     ): Account? {
         _isSwitchingAccount.value = true
 
-        return switchAccount(
+        val account = switchAccount(
             redditDataRoomDatabase,
             currentAccountSharedPreferences,
             newAccountName
         )
+
+        account?.let {
+            this.accessToken = account.accessToken
+            recentModMailConversationRepository.setAccessToken(account.accessToken)
+            modModMailConversationRepository.setAccessToken(account.accessToken)
+            userModMailConversationRepository.setAccessToken(account.accessToken)
+            unreadModMailConversationRepository.setAccessToken(account.accessToken)
+        }
+
+        return account
     }
 
     fun setIsSwitchingAccount(value: Boolean) {
@@ -272,7 +282,7 @@ class ModMailConversationViewModel(
     class Factory(
         private val redditRoomDatabase: RedditDataRoomDatabase,
         private val oauthRetrofit: Retrofit,
-        private val accessToken: String,
+        private val accessToken: String?,
         private val sharedPreferences: SharedPreferences
     ) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {

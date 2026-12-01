@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
+import ml.docilealligator.infinityforreddit.LoginRequiredError
 import ml.docilealligator.infinityforreddit.state.DataLoadState
 import ml.docilealligator.infinityforreddit.apis.RedditAPIKt
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
@@ -20,7 +21,7 @@ import kotlin.coroutines.cancellation.CancellationException
 
 class ModMailConversationRepository(
     private val oauthRetrofit: Retrofit,
-    private val accessToken: String,
+    private var accessToken: String?,
     private val sharedPreferences: SharedPreferences,
     private val sort: String
 ) {
@@ -124,29 +125,33 @@ class ModMailConversationRepository(
     }
 
     suspend fun refreshMessagesInConversation(conversation: Conversation) {
-        conversation.id?.let { id ->
-            if (_conversationMessagesDataLoadState.value !is DataLoadState.Loading) {
-                _conversationMessagesDataLoadState.value = DataLoadState.Loading
-            }
+        accessToken?.let { accessToken ->
+            conversation.id?.let { id ->
+                if (_conversationMessagesDataLoadState.value !is DataLoadState.Loading) {
+                    _conversationMessagesDataLoadState.value = DataLoadState.Loading
+                }
 
-            try {
-                val (updatedConversation, modMailUser) = Conversation.fetchConversation(
-                    oauthRetrofit, accessToken, id
-                )
+                try {
+                    val (updatedConversation, modMailUser) = Conversation.fetchConversation(
+                        oauthRetrofit, accessToken, id
+                    )
 
-                _modMailUser.value = modMailUser
+                    _modMailUser.value = modMailUser
 
-                updateConversation(conversation, updatedConversation)
+                    updateConversation(conversation, updatedConversation)
 
-                _conversationMessagesDataLoadState.value = DataLoadState.Success(Unit)
-            } catch (e: Exception) {
-                e.printStackTrace()
-                _conversationMessagesDataLoadState.value = DataLoadState.Error(e.message ?: "Error refreshing the conversation")
+                    _conversationMessagesDataLoadState.value = DataLoadState.Success(Unit)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    _conversationMessagesDataLoadState.value = DataLoadState.Error(e.message ?: "Error refreshing the conversation")
 
-                if (e is CancellationException) {
-                    throw e
+                    if (e is CancellationException) {
+                        throw e
+                    }
                 }
             }
+        } ?: run {
+            throw LoginRequiredError()
         }
     }
 
@@ -183,10 +188,14 @@ class ModMailConversationRepository(
     }
 
     suspend fun sendMessage(conversation: Conversation, content: String, isAuthorHidden: Boolean, isInternal: Boolean) {
-        conversation.id?.let { id ->
-            Conversation.reply(
-                oauthRetrofit, accessToken, id, content, isAuthorHidden, isInternal
-            )
+        accessToken?.let { accessToken ->
+            conversation.id?.let { id ->
+                Conversation.reply(
+                    oauthRetrofit, accessToken, id, content, isAuthorHidden, isInternal
+                )
+            }
+        } ?: run {
+            throw LoginRequiredError()
         }
     }
 
@@ -195,30 +204,35 @@ class ModMailConversationRepository(
         modConversationAction: ModConversationAction,
         shouldUpdateState: Boolean
     ) {
-        conversation.id?.let { id ->
-            Conversation.executeAction(
-                oauthRetrofit, accessToken, id, modConversationAction
-            )
+        accessToken?.let { accessToken ->
+            conversation.id?.let { id ->
+                Conversation.executeAction(
+                    oauthRetrofit, accessToken, id, modConversationAction
+                )
 
-            if (shouldUpdateState) {
-                _conversations.update { items ->
-                    items?.map {
-                        if (it.id == id) {
-                            when (modConversationAction) {
-                                ModConversationAction.ARCHIVE -> it.copy(isArchived = !it.isArchived)
-                                ModConversationAction.UNARCHIVE -> it.copy(isArchived = !it.isArchived)
-                                ModConversationAction.HIGHLIGHT -> it.copy(isHighlighted = it.isHighlighted?.let { !it })
-                                ModConversationAction.UNHIGHLIGHT -> it.copy(isHighlighted = it.isHighlighted?.let { !it })
-                                ModConversationAction.READ -> it.copy(isRead = !it.isRead)
-                                ModConversationAction.UNREAD -> it.copy(isRead = !it.isRead)
+                if (shouldUpdateState) {
+                    _conversations.update { items ->
+                        items?.map {
+                            if (it.id == id) {
+                                when (modConversationAction) {
+                                    ModConversationAction.ARCHIVE -> it.copy(isArchived = !it.isArchived)
+                                    ModConversationAction.UNARCHIVE -> it.copy(isArchived = !it.isArchived)
+                                    ModConversationAction.HIGHLIGHT -> it.copy(isHighlighted = it.isHighlighted?.let { !it })
+                                    ModConversationAction.UNHIGHLIGHT -> it.copy(isHighlighted = it.isHighlighted?.let { !it })
+                                    ModConversationAction.READ -> it.copy(isRead = !it.isRead)
+                                    ModConversationAction.UNREAD -> it.copy(isRead = !it.isRead)
+                                }
+                            } else {
+                                it
                             }
-                        } else {
-                            it
                         }
                     }
                 }
             }
+        } ?: run {
+            throw LoginRequiredError()
         }
+
     }
 
     // Return true if modMailUser is updated
@@ -226,20 +240,24 @@ class ModMailConversationRepository(
         conversation: Conversation,
         modUserAction: ModUserAction
     ): Boolean {
-        conversation.id?.let { id ->
-            val (updatedConversation, updatedModMailUser) = Conversation.executeUserAction(
-                oauthRetrofit, accessToken, id, modUserAction
-            )
+        accessToken?.let { accessToken ->
+            conversation.id?.let { id ->
+                val (updatedConversation, updatedModMailUser) = Conversation.executeUserAction(
+                    oauthRetrofit, accessToken, id, modUserAction
+                )
 
-            updatedConversation?.let {
-                updateConversation(conversation, it, false)
+                updatedConversation?.let {
+                    updateConversation(conversation, it, false)
+                }
+
+                updatedModMailUser?.let {
+                    _modMailUser.value = it
+
+                    return true
+                }
             }
-
-            updatedModMailUser?.let {
-                _modMailUser.value = it
-
-                return true
-            }
+        } ?: run {
+            throw LoginRequiredError()
         }
 
         return false
@@ -253,5 +271,9 @@ class ModMailConversationRepository(
         conversationsAfter = null
         conversationIds.clear()
         _conversationMessagesDataLoadState.value = DataLoadState.Idle
+    }
+
+    fun setAccessToken(accessToken: String) {
+        this.accessToken = accessToken
     }
 }

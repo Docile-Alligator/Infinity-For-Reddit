@@ -15,8 +15,12 @@ import retrofit2.Retrofit
 
 suspend fun fetchModMailSubreddits(
     oauthRetrofit: Retrofit,
-    accessToken: String
+    accessToken: String?
 ): AppResult<List<ModMailSubreddit>, String> {
+    if (accessToken == null) {
+        return AppResult.Error("Login required")
+    }
+
     try {
         val response = oauthRetrofit.create(RedditAPIKt::class.java).getModMailSubreddits(APIUtils.getOAuthHeader(accessToken))
         return if (response.isSuccessful) {
