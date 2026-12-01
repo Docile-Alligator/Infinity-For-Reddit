@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -32,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -327,18 +329,21 @@ class ModMailSingleConversationActivity : BaseActivity() {
                             )
                         } ?: run {
                             Box(
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(innerPadding),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (loadState is DataLoadState.Loading) {
                                     CustomLoadingIndicator()
                                 } else if (loadState is DataLoadState.Error) {
                                     Column(
-                                        modifier = Modifier.fillMaxSize(),
+                                        modifier = Modifier.fillMaxWidth(),
                                         horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
                                         PrimaryText(
-                                            stringResource(R.string.load_conversation_failed, (loadState as DataLoadState.Error<*>).message)
+                                            stringResource(R.string.load_conversation_failed, (loadState as DataLoadState.Error<*>).message),
+                                            textAlign = TextAlign.Center
                                         )
 
                                         CustomFilledButton(

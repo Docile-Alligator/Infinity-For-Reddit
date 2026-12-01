@@ -162,7 +162,13 @@ data class Conversation(
 
                 return Pair(conversation, null)
             } else {
-                throw IOException(response.errorBody()?.string())
+                response.errorBody()?.string()?.let { errorBody ->
+                    val redditError: RedditError? = Gson().fromJson(errorBody, RedditError::class.java)
+                    redditError?.let { redditError ->
+                        throw IOException(redditError.reason ?: "None")
+                    }
+                }
+                throw IOException("Response error")
             }
         }
 

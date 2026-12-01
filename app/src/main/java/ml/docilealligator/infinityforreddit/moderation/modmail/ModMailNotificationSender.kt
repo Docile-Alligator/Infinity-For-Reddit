@@ -68,11 +68,11 @@ fun sendModMailNotifications(
                         index,
                     )
 
-                    modMailItem.id?.let { modMailId ->
+                    conversation.id?.let { conversationId ->
                         val pendingIntent = PendingIntent.getActivity(
                             context,
                             notificationId,
-                            getModMailSingleConversationActivityIntent(context, modMailId, accountName),
+                            getModMailSingleConversationActivityIntent(context, conversationId, accountName),
                             pendingIntentFlags
                         )
                         builder.setContentIntent(pendingIntent)
