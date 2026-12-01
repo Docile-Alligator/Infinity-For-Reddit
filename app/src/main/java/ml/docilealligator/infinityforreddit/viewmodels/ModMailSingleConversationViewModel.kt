@@ -59,6 +59,10 @@ class ModMailSingleConversationViewModel(
                 _modMailUser.value = modMailUser
 
                 _loadState.value = DataLoadState.Success(Unit)
+
+                if (!conversation.isRead) {
+                    executeModConversationAction(conversation, ModConversationAction.READ)
+                }
             } catch (e: CancellationException) {
                 _loadState.value = DataLoadState.Idle
                 throw e
@@ -144,33 +148,18 @@ class ModMailSingleConversationViewModel(
     ) {
         try {
             repository.executeModConversationAction(conversation, modConversationAction)
-            /*_conversation.value = when (modConversationAction) {
-                ModConversationAction.ARCHIVE -> _conversation.value?.copy(isArchived = _conversation.value?.isArchived)
-                ModConversationAction.UNARCHIVE -> _conversation.value?.copy(isArchived = !it.isArchived)
-                ModConversationAction.HIGHLIGHT -> _conversation.value?.copy(isHighlighted = it.isHighlighted?.let { !it })
-                ModConversationAction.UNHIGHLIGHT -> _conversation.value?.copy(isHighlighted = it.isHighlighted?.let { !it })
-                ModConversationAction.READ -> _conversation.value?.copy(isRead = !it.isRead)
-                ModConversationAction.UNREAD -> _conversation.value?.copy(isRead = !it.isRead)
-            }*/
+            _conversation.value = when (modConversationAction) {
+                ModConversationAction.ARCHIVE -> _conversation.value?.copy(isArchived = true)
+                ModConversationAction.UNARCHIVE -> _conversation.value?.copy(isArchived = false)
+                ModConversationAction.HIGHLIGHT -> _conversation.value?.copy(isHighlighted = true)
+                ModConversationAction.UNHIGHLIGHT -> _conversation.value?.copy(isHighlighted = false)
+                ModConversationAction.READ -> _conversation.value?.copy(isRead = true)
+                ModConversationAction.UNREAD -> _conversation.value?.copy(isRead = false)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-
-        }
-    }
-
-    fun readConversation(
-        conversation: Conversation
-    ) {
-        viewModelScope.launch {
-            try {
-                executeModConversationAction(conversation, ModConversationAction.READ)
-                conversation.isRead = true
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
+            e.printStackTrace()
         }
     }
 
