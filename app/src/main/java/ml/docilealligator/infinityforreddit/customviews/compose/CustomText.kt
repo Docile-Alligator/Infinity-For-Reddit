@@ -1,5 +1,6 @@
 package ml.docilealligator.infinityforreddit.customviews.compose
 
+import android.R.attr.fontFamily
 import android.R.attr.fontWeight
 import android.R.attr.lineHeight
 import androidx.compose.material3.LocalTextStyle
@@ -199,5 +200,17 @@ fun UserText(
         textAlign = textAlign,
         fontWeight = fontWeight,
         lineHeight = lineHeight
+    )
+}
+
+@Composable
+fun FloatingActionButtonText(
+    stringResId: Int
+) {
+    Text(
+        text = stringResource(stringResId),
+        color = Color(LocalAppTheme.current.fabIconColor),
+        fontFamily = LocalTypography.current.fontFamily,
+        fontSize = LocalTypography.current.fontSize.default
     )
 }

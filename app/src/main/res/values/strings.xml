@@ -1844,4 +1844,7 @@
     <string name="apply">Apply</string>
     <string name="load_conversation_failed">Failed to load conversation. Error: %1$s</string>
     <string name="subject">Subject</string>
+    <string name="content_description_create_icon">Create icon</string>
+    <string name="create">Create</string>
+    <string name="content_description_send_button">Send button</string>
 </resources>

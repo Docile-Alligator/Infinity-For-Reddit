@@ -116,6 +116,7 @@ import kotlinx.coroutines.launch
 import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.account.Account
+import ml.docilealligator.infinityforreddit.activities.CreateModMailConversationActivity.Companion.startCreateModMailConversationActivity
 import ml.docilealligator.infinityforreddit.bottomsheetfragments.UrlMenuBottomSheetFragment
 import ml.docilealligator.infinityforreddit.composescreens.ConversationDetailsView
 import ml.docilealligator.infinityforreddit.composescreens.ConversationInfoSheet
@@ -124,11 +125,13 @@ import ml.docilealligator.infinityforreddit.composescreens.ModMailUserInfoSheet
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper
 import ml.docilealligator.infinityforreddit.customviews.compose.AppTheme
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomCircularWavyProgressIndicator
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomExtendedFloatingActionButton
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomFilledButton
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomHorizontalDivider
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomLoadingIndicator
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomModalBottomSheet
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomPositiveTextButton
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomScaffold
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomSpinner
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomSwitch
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextField
@@ -320,123 +323,126 @@ class ModMailActivity : BaseActivity() {
                         conversationViewModel.initialLoad(getRepository(pagerState.currentPage))
                     }
 
-                    Scaffold(
-                        topBar = {
-                            ThemedTopAppBar(
-                                titleStringResId = R.string.mod_mail_activity_label,
-                                isImmersiveInterfaceEnabled = isImmersiveInterfaceEnabled,
-                                scrollBehavior = scrollBehavior,
-                                windowInsetsController = windowInsetsController,
-                                actions = {
-                                    CustomSpinner(
-                                        isSpinnerShownState = isStateSpinnerShownState,
-                                        spinnerButtonText = state.title,
-                                        options = ModMailState.entries,
-                                        optionName = { state ->
-                                            state.title
-                                        }
-                                    ) { state ->
-                                        conversationViewModel.switchState(state)
-                                    }
-
-                                    Box {
-                                        IconButton(onClick = {
-                                            isToolbarMenuOpen = true
-                                        }) {
-                                            ToolbarIcon(
-                                                drawableId = R.drawable.ic_more_vert_grey_24dp,
-                                                contentDescription = stringResource(R.string.content_description_toolbar_menu_icon)
-                                            )
-                                        }
-
-                                        DropdownMenu(
-                                            expanded = isToolbarMenuOpen,
-                                            containerColor = Color(LocalAppTheme.current.backgroundColor),
-                                            onDismissRequest = { isToolbarMenuOpen = false }
-                                        ) {
-                                            if (getNavigator(selectedTabIndex).scaffoldValue[ListDetailPaneScaffoldRole.List] != PaneAdaptedValue.Hidden) {
-                                                DropdownMenuItem(
-                                                    text = {
-                                                        PrimaryText(
-                                                            R.string.action_refresh_mod_mail_conversations
-                                                        )
-                                                    },
-                                                    onClick = {
-                                                        isToolbarMenuOpen = false
-                                                        refreshConversationsTriggers[selectedTabIndex].value = !refreshConversationsTriggers[selectedTabIndex].value
-                                                    }
-                                                )
-                                            }
-
-                                            DropdownMenuItem(
-                                                text = {
-                                                    PrimaryText(
-                                                        R.string.action_select_subreddits
-                                                    )
-                                                },
-                                                onClick = {
-                                                    isToolbarMenuOpen = false
-                                                    showSelectSubredditsSheet = true
-                                                }
-                                            )
-
-                                            if (getNavigator(selectedTabIndex).currentDestination?.contentKey != null) {
-                                                DropdownMenuItem(
-                                                    text = {
-                                                        PrimaryText(
-                                                            R.string.action_refresh_mod_mail_messages_in_conversation
-                                                        )
-                                                    },
-                                                    onClick = {
-                                                        isToolbarMenuOpen = false
-                                                        refreshConversationMessagesTriggers[selectedTabIndex].value = !refreshConversationMessagesTriggers[selectedTabIndex].value
-                                                    }
-                                                )
-
-                                                DropdownMenuItem(
-                                                    text = {
-                                                        PrimaryText(
-                                                            R.string.action_user_mod_action
-                                                        )
-                                                    },
-                                                    onClick = {
-                                                        isToolbarMenuOpen = false
-                                                        showUserActions[selectedTabIndex].value = true
-                                                    }
-                                                )
-
-                                                DropdownMenuItem(
-                                                    text = {
-                                                        PrimaryText(
-                                                            R.string.action_view_user_info
-                                                        )
-                                                    },
-                                                    onClick = {
-                                                        isToolbarMenuOpen = false
-                                                        showUserInfoStates[selectedTabIndex].value = true
-                                                    }
-                                                )
-
-                                                DropdownMenuItem(
-                                                    text = {
-                                                        PrimaryText(
-                                                            R.string.action_view_conversation_info
-                                                        )
-                                                    },
-                                                    onClick = {
-                                                        isToolbarMenuOpen = false
-                                                        showConversationInfoStates[selectedTabIndex].value = true
-                                                    }
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
+                    CustomScaffold(
+                        titleStringResId = R.string.mod_mail_activity_label,
+                        isImmersiveInterfaceEnabled = isImmersiveInterfaceEnabled,
+                        scrollBehavior = scrollBehavior,
+                        windowInsetsController = windowInsetsController,
+                        triggerBackPress = this::triggerBackPress,
+                        floatingActionButton = {
+                            CustomExtendedFloatingActionButton(
+                                iconResId = R.drawable.ic_add_24dp,
+                                stringResId = R.string.create,
+                                contentDescription = stringResource(R.string.content_description_create_icon)
                             ) {
-                                triggerBackPress()
+                                startCreateModMailConversationActivity(this)
                             }
                         },
-                        containerColor = Color(mCustomThemeWrapper.backgroundColor),
+                        actions = {
+                            CustomSpinner(
+                                isSpinnerShownState = isStateSpinnerShownState,
+                                spinnerButtonText = state.title,
+                                options = ModMailState.entries,
+                                optionName = { state ->
+                                    state.title
+                                }
+                            ) { state ->
+                                conversationViewModel.switchState(state)
+                            }
+
+                            Box {
+                                IconButton(onClick = {
+                                    isToolbarMenuOpen = true
+                                }) {
+                                    ToolbarIcon(
+                                        drawableId = R.drawable.ic_more_vert_grey_24dp,
+                                        contentDescription = stringResource(R.string.content_description_toolbar_menu_icon)
+                                    )
+                                }
+
+                                DropdownMenu(
+                                    expanded = isToolbarMenuOpen,
+                                    containerColor = Color(LocalAppTheme.current.backgroundColor),
+                                    onDismissRequest = { isToolbarMenuOpen = false }
+                                ) {
+                                    if (getNavigator(selectedTabIndex).scaffoldValue[ListDetailPaneScaffoldRole.List] != PaneAdaptedValue.Hidden) {
+                                        DropdownMenuItem(
+                                            text = {
+                                                PrimaryText(
+                                                    R.string.action_refresh_mod_mail_conversations
+                                                )
+                                            },
+                                            onClick = {
+                                                isToolbarMenuOpen = false
+                                                refreshConversationsTriggers[selectedTabIndex].value = !refreshConversationsTriggers[selectedTabIndex].value
+                                            }
+                                        )
+                                    }
+
+                                    DropdownMenuItem(
+                                        text = {
+                                            PrimaryText(
+                                                R.string.action_select_subreddits
+                                            )
+                                        },
+                                        onClick = {
+                                            isToolbarMenuOpen = false
+                                            showSelectSubredditsSheet = true
+                                        }
+                                    )
+
+                                    if (getNavigator(selectedTabIndex).currentDestination?.contentKey != null) {
+                                        DropdownMenuItem(
+                                            text = {
+                                                PrimaryText(
+                                                    R.string.action_refresh_mod_mail_messages_in_conversation
+                                                )
+                                            },
+                                            onClick = {
+                                                isToolbarMenuOpen = false
+                                                refreshConversationMessagesTriggers[selectedTabIndex].value = !refreshConversationMessagesTriggers[selectedTabIndex].value
+                                            }
+                                        )
+
+                                        DropdownMenuItem(
+                                            text = {
+                                                PrimaryText(
+                                                    R.string.action_user_mod_action
+                                                )
+                                            },
+                                            onClick = {
+                                                isToolbarMenuOpen = false
+                                                showUserActions[selectedTabIndex].value = true
+                                            }
+                                        )
+
+                                        DropdownMenuItem(
+                                            text = {
+                                                PrimaryText(
+                                                    R.string.action_view_user_info
+                                                )
+                                            },
+                                            onClick = {
+                                                isToolbarMenuOpen = false
+                                                showUserInfoStates[selectedTabIndex].value = true
+                                            }
+                                        )
+
+                                        DropdownMenuItem(
+                                            text = {
+                                                PrimaryText(
+                                                    R.string.action_view_conversation_info
+                                                )
+                                            },
+                                            onClick = {
+                                                isToolbarMenuOpen = false
+                                                showConversationInfoStates[selectedTabIndex].value = true
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     ) { innerPadding ->
                         if (!isSwitchingAccount) {
                             Column(

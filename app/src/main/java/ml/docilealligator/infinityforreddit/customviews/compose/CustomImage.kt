@@ -7,6 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -29,5 +31,15 @@ fun ToolbarIcon(modifier: Modifier = Modifier, drawableId: Int = R.drawable.ic_a
         painter = painterResource(drawableId),
         contentDescription = contentDescription,
         colorFilter = ColorFilter.tint(Color(LocalAppTheme.current.toolbarPrimaryTextAndIconColor))
+    )
+}
+
+@Composable
+fun FloatingActionButtonIcon(modifier: Modifier = Modifier, drawableId: Int, contentDescription: String) {
+    Image(
+        modifier = modifier.size(24.dp),
+        painter = painterResource(drawableId),
+        contentDescription = contentDescription,
+        colorFilter = ColorFilter.tint(Color(LocalAppTheme.current.fabIconColor))
     )
 }

@@ -2,6 +2,9 @@ package ml.docilealligator.infinityforreddit.module;
 
 import android.app.Application;
 
+import androidx.annotation.OptIn;
+import androidx.media3.common.util.UnstableApi;
+
 import javax.inject.Singleton;
 
 import dagger.BindsInstance;
@@ -199,6 +202,7 @@ public interface AppComponent {
 
     void inject(ViewMultiRedditDetailActivity viewMultiRedditDetailActivity);
 
+    @OptIn(markerClass = UnstableApi.class)
     void inject(ViewVideoActivity viewVideoActivity);
 
     void inject(GesturesAndButtonsPreferenceFragment gesturesAndButtonsPreferenceFragment);
