@@ -329,15 +329,6 @@ class ModMailActivity : BaseActivity() {
                         scrollBehavior = scrollBehavior,
                         windowInsetsController = windowInsetsController,
                         triggerBackPress = this::triggerBackPress,
-                        floatingActionButton = {
-                            CustomExtendedFloatingActionButton(
-                                iconResId = R.drawable.ic_add_24dp,
-                                stringResId = R.string.create,
-                                contentDescription = stringResource(R.string.content_description_create_icon)
-                            ) {
-                                startCreateModMailConversationActivity(this)
-                            }
-                        },
                         actions = {
                             CustomSpinner(
                                 isSpinnerShownState = isStateSpinnerShownState,
@@ -440,6 +431,18 @@ class ModMailActivity : BaseActivity() {
                                             }
                                         )
                                     }
+
+                                    DropdownMenuItem(
+                                        text = {
+                                            PrimaryText(
+                                                R.string.action_create_conversation
+                                            )
+                                        },
+                                        onClick = {
+                                            isToolbarMenuOpen = false
+                                            startCreateModMailConversationActivity(this@ModMailActivity)
+                                        }
+                                    )
                                 }
                             }
                         }

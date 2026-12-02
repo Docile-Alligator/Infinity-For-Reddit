@@ -118,6 +118,7 @@
     <string name="action_view_user_info">View User Info</string>
     <string name="action_select_subreddits">Select Subreddits</string>
     <string name="action_view_conversation_info">View Conversation Info</string>
+    <string name="action_create_conversation">Create Conversation</string>
 
     <string name="parse_json_response_error">Error occurred when parsing the JSON response</string>
     <string name="retrieve_token_error">Error Retrieving the token</string>
@@ -1844,7 +1845,8 @@
     <string name="apply">Apply</string>
     <string name="load_conversation_failed">Failed to load conversation. Error: %1$s</string>
     <string name="subject">Subject</string>
-    <string name="content_description_create_icon">Create icon</string>
-    <string name="create">Create</string>
     <string name="content_description_send_button">Send button</string>
+    <string name="recipient">Recipient</string>
+    <string name="content">Content</string>
+    <string name="show_identity_to_recipient">Show my identity to the recipient</string>
 </resources>

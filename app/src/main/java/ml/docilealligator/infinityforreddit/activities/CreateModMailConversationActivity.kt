@@ -8,19 +8,36 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.TopAppBarDefaults.enterAlwaysScrollBehavior
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsControllerCompat
 import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper
 import ml.docilealligator.infinityforreddit.customviews.compose.AppTheme
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomScaffold
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomSpinner
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomSwitch
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextField
+import ml.docilealligator.infinityforreddit.customviews.compose.SwitchRow
 import ml.docilealligator.infinityforreddit.customviews.compose.ToolbarIcon
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
 import ml.docilealligator.infinityforreddit.events.SwitchAccountEvent
+import ml.docilealligator.infinityforreddit.viewmodels.ModMailState
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import retrofit2.Retrofit
@@ -75,6 +92,14 @@ class CreateModMailConversationActivity: BaseActivity() {
             AppTheme(customThemeWrapper.themeType, mSharedPreferences) {
                 val scrollBehavior = enterAlwaysScrollBehavior()
 
+                var subreddit by remember { mutableStateOf("") }
+                var conversationTo by remember { mutableStateOf("") }
+                var subject by remember { mutableStateOf("") }
+                var body by remember { mutableStateOf("") }
+                var isAuthorHidden by remember { mutableStateOf(false) }
+                var conversationType by remember { mutableStateOf(ConversationType.USER) }
+                val isStateSpinnerShownState = remember { mutableStateOf(false) }
+
                 CustomScaffold(
                     titleStringResId = R.string.create_mod_mail_conversation_activity_label,
                     isImmersiveInterfaceEnabled = isImmersiveInterfaceEnabled,
@@ -92,7 +117,86 @@ class CreateModMailConversationActivity: BaseActivity() {
                     },
                     triggerBackPress = this::triggerBackPress
                 ) { innerPadding ->
+                    Column(
+                        modifier = Modifier.padding(innerPadding)
+                    ) {
+                        CustomSpinner(
+                            modifier = Modifier.padding(16.dp),
+                            isSpinnerShownState = isStateSpinnerShownState,
+                            spinnerButtonText = conversationType.title,
+                            options = ConversationType.entries,
+                            optionName = { conversationType ->
+                                conversationType.title
+                            }
+                        ) {
+                            conversationType = it
+                            conversationTo = ""
+                            if (it == ConversationType.INTERNAL) {
+                                isAuthorHidden = false
+                            }
+                        }
 
+                        AnimatedVisibility(conversationType != ConversationType.INTERNAL) {
+                            Column {
+                                CustomTextField(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(bottom = 8.dp)
+                                        .padding(horizontal = 16.dp),
+                                    value = conversationTo,
+                                    placeholder = stringResource(R.string.recipient),
+                                    shape = RoundedCornerShape(16.dp)
+                                ) {
+                                    conversationTo = it
+                                }
+
+                                SwitchRow(
+                                    checked = !isAuthorHidden,
+                                    title = stringResource(R.string.show_identity_to_recipient)
+                                ) {
+                                    isAuthorHidden = !it
+                                }
+
+                                Spacer(modifier = Modifier.padding(bottom = 8.dp))
+                            }
+                        }
+
+                        CustomTextField(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 16.dp)
+                                .padding(horizontal = 16.dp),
+                            value = subreddit,
+                            placeholder = stringResource(R.string.subreddit),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            subreddit = it
+                        }
+
+                        CustomTextField(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 16.dp)
+                                .padding(horizontal = 16.dp),
+                            value = subject,
+                            placeholder = stringResource(R.string.subject),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            subject = it
+                        }
+
+                        CustomTextField(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 16.dp)
+                                .padding(horizontal = 16.dp),
+                            value = body,
+                            placeholder = stringResource(R.string.content),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            body = it
+                        }
+                    }
                 }
             }
         }
@@ -124,5 +228,11 @@ class CreateModMailConversationActivity: BaseActivity() {
         if (javaClass.getName() != event.excludeActivityClassName) {
             finish()
         }
+    }
+
+    private enum class ConversationType(val title: String) {
+        USER("User"),
+        SUBREDDIT("Subreddit"),
+        INTERNAL("Internal Mod Discussion")
     }
 }
