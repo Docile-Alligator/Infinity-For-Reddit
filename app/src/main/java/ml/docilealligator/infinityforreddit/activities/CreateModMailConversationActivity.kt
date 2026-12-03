@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.TopAppBarDefaults.enterAlwaysScrollBehavior
@@ -125,7 +127,9 @@ class CreateModMailConversationActivity: BaseActivity() {
                     triggerBackPress = this::triggerBackPress
                 ) { innerPadding ->
                     Column(
-                        modifier = Modifier.padding(innerPadding)
+                        modifier = Modifier
+                            .padding(innerPadding)
+                            .verticalScroll(rememberScrollState())
                     ) {
                         CustomSpinner(
                             modifier = Modifier.padding(16.dp),
@@ -148,13 +152,14 @@ class CreateModMailConversationActivity: BaseActivity() {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 16.dp),
+                                        .padding(horizontal = 16.dp)
+                                        .padding(bottom = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     CustomTextField(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .padding(bottom = 8.dp, end = 16.dp),
+                                            .padding(end = 16.dp),
                                         value = conversationTo,
                                         placeholder = stringResource(R.string.recipient),
                                         shape = RoundedCornerShape(16.dp)
@@ -183,16 +188,32 @@ class CreateModMailConversationActivity: BaseActivity() {
                             }
                         }
 
-                        CustomTextField(
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(bottom = 16.dp)
-                                .padding(horizontal = 16.dp),
-                            value = subreddit,
-                            placeholder = stringResource(R.string.subreddit),
-                            shape = RoundedCornerShape(16.dp)
+                                .padding(horizontal = 16.dp)
+                                .padding(bottom = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            subreddit = it
+                            CustomTextField(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 16.dp),
+                                value = subreddit,
+                                placeholder = stringResource(R.string.subreddit),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                subreddit = it
+                            }
+
+                            CustomIconButton(
+                                modifier = Modifier
+                                    .size(24.dp),
+                                drawableId = R.drawable.ic_add_24dp,
+                                contentDescription = stringResource(R.string.content_description_choose_subreddit_button)
+                            ) {
+
+                            }
                         }
 
                         CustomTextField(
@@ -215,6 +236,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                                 .padding(horizontal = 16.dp),
                             value = body,
                             placeholder = stringResource(R.string.content),
+                            minLines = 10,
                             shape = RoundedCornerShape(16.dp)
                         ) {
                             body = it
