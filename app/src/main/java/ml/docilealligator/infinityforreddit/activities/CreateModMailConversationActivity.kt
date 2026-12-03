@@ -1,5 +1,6 @@
 package ml.docilealligator.infinityforreddit.activities
 
+import android.R.attr.contentDescription
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -9,10 +10,13 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -21,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -29,10 +34,12 @@ import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper
 import ml.docilealligator.infinityforreddit.customviews.compose.AppTheme
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomIconButton
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomScaffold
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomSpinner
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomSwitch
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextField
+import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryIcon
 import ml.docilealligator.infinityforreddit.customviews.compose.SwitchRow
 import ml.docilealligator.infinityforreddit.customviews.compose.ToolbarIcon
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
@@ -138,16 +145,31 @@ class CreateModMailConversationActivity: BaseActivity() {
 
                         AnimatedVisibility(conversationType != ConversationType.INTERNAL) {
                             Column {
-                                CustomTextField(
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(bottom = 8.dp)
                                         .padding(horizontal = 16.dp),
-                                    value = conversationTo,
-                                    placeholder = stringResource(R.string.recipient),
-                                    shape = RoundedCornerShape(16.dp)
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    conversationTo = it
+                                    CustomTextField(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(bottom = 8.dp, end = 16.dp),
+                                        value = conversationTo,
+                                        placeholder = stringResource(R.string.recipient),
+                                        shape = RoundedCornerShape(16.dp)
+                                    ) {
+                                        conversationTo = it
+                                    }
+
+                                    CustomIconButton(
+                                        modifier = Modifier
+                                            .size(24.dp),
+                                        drawableId = R.drawable.ic_add_24dp,
+                                        contentDescription = stringResource(R.string.content_description_choose_recipient_button)
+                                    ) {
+
+                                    }
                                 }
 
                                 SwitchRow(

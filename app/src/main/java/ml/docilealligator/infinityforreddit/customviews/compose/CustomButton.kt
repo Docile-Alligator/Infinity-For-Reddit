@@ -280,3 +280,22 @@ fun FilledLoadingButton(
         }
     }
 }
+
+@Composable
+fun CustomIconButton(
+    modifier: Modifier = Modifier,
+    drawableId: Int,
+    contentDescription: String,
+    onClick: () -> Unit
+) {
+    IconButton(
+        onClick = onClick
+    ) {
+        Icon(
+            modifier = modifier,
+            painter = painterResource(drawableId),
+            contentDescription = contentDescription,
+            tint = Color(LocalAppTheme.current.primaryIconColor)
+        )
+    }
+}

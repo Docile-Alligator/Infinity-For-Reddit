@@ -1849,4 +1849,5 @@
     <string name="recipient">Recipient</string>
     <string name="content">Content</string>
     <string name="show_identity_to_recipient">Show my identity to the recipient</string>
+    <string name="content_description_choose_recipient_button">Choose recipient</string>
 </resources>
