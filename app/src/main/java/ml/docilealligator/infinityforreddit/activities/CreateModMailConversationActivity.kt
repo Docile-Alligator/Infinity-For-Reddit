@@ -180,7 +180,8 @@ class CreateModMailConversationActivity: BaseActivity() {
                                 .padding(horizontal = 16.dp),
                             value = subject,
                             placeholder = stringResource(R.string.subject),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(16.dp),
+                            maxChar = 100
                         ) {
                             subject = it
                         }

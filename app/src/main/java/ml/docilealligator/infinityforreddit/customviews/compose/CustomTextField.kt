@@ -1,5 +1,6 @@
 package ml.docilealligator.infinityforreddit.customviews.compose
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -10,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.style.TextAlign
 
 @Composable
 fun CustomTextField(
@@ -49,6 +51,7 @@ fun CustomTextField(
     trailingIcon: (@Composable () -> Unit)? = null,
     shape: Shape = OutlinedTextFieldDefaults.shape,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    maxChar: Int? = null,
     onValueChange: (String) -> Unit
 ) {
     OutlinedTextField(
@@ -73,6 +76,23 @@ fun CustomTextField(
         trailingIcon = trailingIcon,
         shape = shape,
         keyboardOptions = keyboardOptions,
-        onValueChange = onValueChange
+        supportingText = maxChar?.let {
+            {
+                SecondaryText(
+                    "${value.length} / $it",
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.End,
+                )
+            }
+        },
+        onValueChange = { value ->
+            maxChar?.let {
+                if (value.length <= it) {
+                    onValueChange(value)
+                }
+            } ?: run {
+                onValueChange(value)
+            }
+        }
     )
 }
