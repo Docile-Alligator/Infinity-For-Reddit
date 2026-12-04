@@ -371,25 +371,25 @@ public class SubscribedSubredditsRecyclerViewAdapter extends RecyclerView.Adapte
     @Override
     public int getItemCount() {
         if (mSubscribedSubredditData != null) {
-            if(mFavoriteSubscribedSubredditData != null && mFavoriteSubscribedSubredditData.size() > 0) {
+            if(mFavoriteSubscribedSubredditData != null && !mFavoriteSubscribedSubredditData.isEmpty()) {
                 if (itemClickListener != null) {
                     if (hasClearSelectionRow) {
-                        return mSubscribedSubredditData.size() > 0 ?
+                        return !mSubscribedSubredditData.isEmpty() ?
                                 mFavoriteSubscribedSubredditData.size() + mSubscribedSubredditData.size() + 4 : 0;
                     } else {
-                        return mSubscribedSubredditData.size() > 0 ?
+                        return !mSubscribedSubredditData.isEmpty() ?
                                 mFavoriteSubscribedSubredditData.size() + mSubscribedSubredditData.size() + 3 : 0;
                     }
                 }
-                return mSubscribedSubredditData.size() > 0 ?
+                return !mSubscribedSubredditData.isEmpty() ?
                         mFavoriteSubscribedSubredditData.size() + mSubscribedSubredditData.size() + 2 : 0;
             }
 
             if (itemClickListener != null) {
                 if (hasClearSelectionRow) {
-                    return mSubscribedSubredditData.size() > 0 ? mSubscribedSubredditData.size() + 2 : 0;
+                    return !mSubscribedSubredditData.isEmpty() ? mSubscribedSubredditData.size() + 2 : 0;
                 } else {
-                    return mSubscribedSubredditData.size() > 0 ? mSubscribedSubredditData.size() + 1 : 0;
+                    return !mSubscribedSubredditData.isEmpty() ? mSubscribedSubredditData.size() + 1 : 0;
                 }
             }
 

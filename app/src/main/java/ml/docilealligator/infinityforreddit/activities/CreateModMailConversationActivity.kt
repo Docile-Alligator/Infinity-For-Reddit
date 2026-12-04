@@ -1,16 +1,16 @@
 package ml.docilealligator.infinityforreddit.activities
 
-import android.R.attr.contentDescription
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,14 +39,13 @@ import ml.docilealligator.infinityforreddit.customviews.compose.AppTheme
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomIconButton
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomScaffold
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomSpinner
-import ml.docilealligator.infinityforreddit.customviews.compose.CustomSwitch
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextField
-import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryIcon
 import ml.docilealligator.infinityforreddit.customviews.compose.SwitchRow
 import ml.docilealligator.infinityforreddit.customviews.compose.ToolbarIcon
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
 import ml.docilealligator.infinityforreddit.events.SwitchAccountEvent
-import ml.docilealligator.infinityforreddit.viewmodels.ModMailState
+import ml.docilealligator.infinityforreddit.multireddit.MultiReddit
+import ml.docilealligator.infinityforreddit.thing.SelectThingReturnKey
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import retrofit2.Retrofit
@@ -108,6 +107,17 @@ class CreateModMailConversationActivity: BaseActivity() {
                 var isAuthorHidden by remember { mutableStateOf(false) }
                 var conversationType by remember { mutableStateOf(ConversationType.USER) }
                 val isStateSpinnerShownState = remember { mutableStateOf(false) }
+
+                val conversationToSubredditLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+                    if (result.resultCode == RESULT_OK) {
+                        val returnIntent = result.data
+                        returnIntent?.extras?.let { extras ->
+                            extras.getString(SelectThingReturnKey.RETURN_EXTRA_SUBREDDIT_OR_USER_NAME)?.let {
+                                conversationTo = it
+                            }
+                        }
+                    }
+                }
 
                 CustomScaffold(
                     titleStringResId = R.string.create_mod_mail_conversation_activity_label,
@@ -173,7 +183,30 @@ class CreateModMailConversationActivity: BaseActivity() {
                                         drawableId = R.drawable.ic_add_24dp,
                                         contentDescription = stringResource(R.string.content_description_choose_recipient_button)
                                     ) {
+                                        when (conversationType) {
+                                            ConversationType.USER -> {
 
+                                            }
+                                            ConversationType.SUBREDDIT -> {
+                                                val intent: Intent = Intent(
+                                                    this@CreateModMailConversationActivity,
+                                                    SubscribedThingListingActivity::class.java
+                                                ).apply {
+                                                    putExtra(
+                                                        SubscribedThingListingActivity.EXTRA_THING_SELECTION_MODE,
+                                                        true
+                                                    )
+                                                    putExtra(
+                                                        SubscribedThingListingActivity.EXTRA_THING_SELECTION_TYPE,
+                                                        SubscribedThingListingActivity.EXTRA_THING_SELECTION_TYPE_SUBREDDIT
+                                                    )
+                                                }
+                                                conversationToSubredditLauncher.launch(intent)
+                                            }
+                                            ConversationType.INTERNAL -> {
+
+                                            }
+                                        }
                                     }
                                 }
 
