@@ -1,4 +1,9 @@
 package ml.docilealligator.infinityforreddit.repositories
 
-class CreateModMailConversationRepository {
+import retrofit2.Retrofit
+
+class CreateModMailConversationRepository(
+    val oauthRetrofit: Retrofit,
+    val accessToken: String
+) {
 }

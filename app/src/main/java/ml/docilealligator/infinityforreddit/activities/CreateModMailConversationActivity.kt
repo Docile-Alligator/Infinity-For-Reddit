@@ -32,6 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper
@@ -44,7 +47,12 @@ import ml.docilealligator.infinityforreddit.customviews.compose.SwitchRow
 import ml.docilealligator.infinityforreddit.customviews.compose.ToolbarIcon
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
 import ml.docilealligator.infinityforreddit.events.SwitchAccountEvent
+import ml.docilealligator.infinityforreddit.repositories.CreateModMailConversationRepository
+import ml.docilealligator.infinityforreddit.repositories.ModMailSingleConversationRepository
 import ml.docilealligator.infinityforreddit.thing.SelectThingReturnKey
+import ml.docilealligator.infinityforreddit.viewmodels.ConversationType
+import ml.docilealligator.infinityforreddit.viewmodels.CreateModMailConversationViewModel
+import ml.docilealligator.infinityforreddit.viewmodels.ModMailSingleConversationViewModel
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import retrofit2.Retrofit
@@ -65,6 +73,7 @@ class CreateModMailConversationActivity: BaseActivity() {
     lateinit var mCurrentAccountSharedPreferences: SharedPreferences
     @Inject
     lateinit var mCustomThemeWrapper: CustomThemeWrapper
+    lateinit var viewModel: CreateModMailConversationViewModel
 
     companion object {
         fun startCreateModMailConversationActivity(context: Context) {
@@ -92,6 +101,10 @@ class CreateModMailConversationActivity: BaseActivity() {
             }
         }
 
+        viewModel = ViewModelProvider.create(this, CreateModMailConversationViewModel.Factory(
+            mRedditDataRoomDatabase, mOauthRetrofit, accessToken!!,
+            CreateModMailConversationRepository(mOauthRetrofit, accessToken!!)))[CreateModMailConversationViewModel::class]
+
         val windowInsetsController = WindowInsetsControllerCompat(window, window.decorView)
         windowInsetsController.isAppearanceLightStatusBars = customThemeWrapper.isLightStatusBar
 
@@ -99,12 +112,12 @@ class CreateModMailConversationActivity: BaseActivity() {
             AppTheme(customThemeWrapper.themeType, mSharedPreferences) {
                 val scrollBehavior = enterAlwaysScrollBehavior()
 
-                var subreddit by remember { mutableStateOf("") }
-                var conversationTo by remember { mutableStateOf("") }
-                var subject by remember { mutableStateOf("") }
-                var body by remember { mutableStateOf("") }
-                var isAuthorHidden by remember { mutableStateOf(false) }
-                var conversationType by remember { mutableStateOf(ConversationType.USER) }
+                val subreddit by viewModel.subreddit.collectAsStateWithLifecycle()
+                val conversationTo by viewModel.conversationTo.collectAsStateWithLifecycle()
+                val subject by viewModel.subject.collectAsStateWithLifecycle()
+                val body by viewModel.body.collectAsStateWithLifecycle()
+                val isAuthorHidden by viewModel.isAuthorHidden.collectAsStateWithLifecycle()
+                val conversationType by viewModel.conversationType.collectAsStateWithLifecycle()
                 val isStateSpinnerShownState = remember { mutableStateOf(false) }
 
                 val conversationToUserLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -112,7 +125,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                         val returnIntent = result.data
                         returnIntent?.extras?.let { extras ->
                             extras.getString(SelectThingReturnKey.RETURN_EXTRA_SUBREDDIT_OR_USER_NAME)?.let {
-                                conversationTo = it
+                                viewModel.setConversationTo(it)
                             }
                         }
                     }
@@ -123,7 +136,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                         val returnIntent = result.data
                         returnIntent?.extras?.let { extras ->
                             extras.getString(SelectThingReturnKey.RETURN_EXTRA_SUBREDDIT_OR_USER_NAME)?.let {
-                                conversationTo = it
+                                viewModel.setConversationTo(it)
                             }
                         }
                     }
@@ -136,7 +149,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                     windowInsetsController = windowInsetsController,
                     actions = {
                         IconButton(onClick = {
-
+                            viewModel.createModMailConversation()
                         }) {
                             ToolbarIcon(
                                 drawableId = R.drawable.ic_send_rounded_24dp,
@@ -160,10 +173,10 @@ class CreateModMailConversationActivity: BaseActivity() {
                                 conversationType.title
                             }
                         ) {
-                            conversationType = it
-                            conversationTo = ""
+                            viewModel.setConversationType(it)
+                            viewModel.setConversationTo("")
                             if (it == ConversationType.INTERNAL) {
-                                isAuthorHidden = false
+                                viewModel.setIsAuthorHidden(false)
                             }
                         }
 
@@ -184,7 +197,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                                         placeholder = stringResource(R.string.recipient),
                                         shape = RoundedCornerShape(16.dp)
                                     ) {
-                                        conversationTo = it
+                                        viewModel.setConversationTo(it)
                                     }
 
                                     CustomIconButton(
@@ -236,7 +249,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                                     checked = !isAuthorHidden,
                                     title = stringResource(R.string.show_identity_to_recipient)
                                 ) {
-                                    isAuthorHidden = !it
+                                    viewModel.setIsAuthorHidden(!isAuthorHidden)
                                 }
 
                                 Spacer(modifier = Modifier.padding(bottom = 8.dp))
@@ -258,7 +271,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                                 placeholder = stringResource(R.string.subreddit),
                                 shape = RoundedCornerShape(16.dp)
                             ) {
-                                subreddit = it
+                                viewModel.setSubreddit(it)
                             }
 
                             CustomIconButton(
@@ -281,7 +294,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                             shape = RoundedCornerShape(16.dp),
                             maxChar = 100
                         ) {
-                            subject = it
+                            viewModel.setSubject(it)
                         }
 
                         CustomTextField(
@@ -294,7 +307,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                             minLines = 10,
                             shape = RoundedCornerShape(16.dp)
                         ) {
-                            body = it
+                            viewModel.setBody(it)
                         }
                     }
                 }
@@ -328,11 +341,5 @@ class CreateModMailConversationActivity: BaseActivity() {
         if (javaClass.getName() != event.excludeActivityClassName) {
             finish()
         }
-    }
-
-    private enum class ConversationType(val title: String) {
-        USER("User"),
-        SUBREDDIT("Subreddit"),
-        INTERNAL("Internal Mod Discussion")
     }
 }
