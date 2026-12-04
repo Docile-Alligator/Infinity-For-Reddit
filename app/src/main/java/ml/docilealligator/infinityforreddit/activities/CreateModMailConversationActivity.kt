@@ -44,7 +44,6 @@ import ml.docilealligator.infinityforreddit.customviews.compose.SwitchRow
 import ml.docilealligator.infinityforreddit.customviews.compose.ToolbarIcon
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
 import ml.docilealligator.infinityforreddit.events.SwitchAccountEvent
-import ml.docilealligator.infinityforreddit.multireddit.MultiReddit
 import ml.docilealligator.infinityforreddit.thing.SelectThingReturnKey
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
@@ -107,6 +106,17 @@ class CreateModMailConversationActivity: BaseActivity() {
                 var isAuthorHidden by remember { mutableStateOf(false) }
                 var conversationType by remember { mutableStateOf(ConversationType.USER) }
                 val isStateSpinnerShownState = remember { mutableStateOf(false) }
+
+                val conversationToUserLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+                    if (result.resultCode == RESULT_OK) {
+                        val returnIntent = result.data
+                        returnIntent?.extras?.let { extras ->
+                            extras.getString(SelectThingReturnKey.RETURN_EXTRA_SUBREDDIT_OR_USER_NAME)?.let {
+                                conversationTo = it
+                            }
+                        }
+                    }
+                }
 
                 val conversationToSubredditLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
                     if (result.resultCode == RESULT_OK) {
@@ -185,10 +195,23 @@ class CreateModMailConversationActivity: BaseActivity() {
                                     ) {
                                         when (conversationType) {
                                             ConversationType.USER -> {
-
+                                                conversationToUserLauncher.launch(
+                                                    Intent(this@CreateModMailConversationActivity,
+                                                        SubscribedThingListingActivity::class.java
+                                                    ).apply {
+                                                        putExtra(
+                                                            SubscribedThingListingActivity.EXTRA_THING_SELECTION_MODE,
+                                                            true
+                                                        )
+                                                        putExtra(
+                                                            SubscribedThingListingActivity.EXTRA_THING_SELECTION_TYPE,
+                                                            SubscribedThingListingActivity.EXTRA_THING_SELECTION_TYPE_USER
+                                                        )
+                                                    }
+                                                )
                                             }
                                             ConversationType.SUBREDDIT -> {
-                                                val intent: Intent = Intent(
+                                                conversationToSubredditLauncher.launch(Intent(
                                                     this@CreateModMailConversationActivity,
                                                     SubscribedThingListingActivity::class.java
                                                 ).apply {
@@ -200,11 +223,10 @@ class CreateModMailConversationActivity: BaseActivity() {
                                                         SubscribedThingListingActivity.EXTRA_THING_SELECTION_TYPE,
                                                         SubscribedThingListingActivity.EXTRA_THING_SELECTION_TYPE_SUBREDDIT
                                                     )
-                                                }
-                                                conversationToSubredditLauncher.launch(intent)
+                                                })
                                             }
                                             ConversationType.INTERNAL -> {
-
+                                                // Not applicable
                                             }
                                         }
                                     }
