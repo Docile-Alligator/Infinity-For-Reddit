@@ -119,6 +119,8 @@ class CreateModMailConversationActivity: BaseActivity() {
                 val isAuthorHidden by viewModel.isAuthorHidden.collectAsStateWithLifecycle()
                 val conversationType by viewModel.conversationType.collectAsStateWithLifecycle()
                 val isStateSpinnerShownState = remember { mutableStateOf(false) }
+                val createdConversation by viewModel.createdConversation.collectAsStateWithLifecycle()
+                val creationError by viewModel.creationError.collectAsStateWithLifecycle()
 
                 val conversationToUserLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
                     if (result.resultCode == RESULT_OK) {
@@ -137,6 +139,17 @@ class CreateModMailConversationActivity: BaseActivity() {
                         returnIntent?.extras?.let { extras ->
                             extras.getString(SelectThingReturnKey.RETURN_EXTRA_SUBREDDIT_OR_USER_NAME)?.let {
                                 viewModel.setConversationTo(it)
+                            }
+                        }
+                    }
+                }
+
+                val subredditLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+                    if (result.resultCode == RESULT_OK) {
+                        val returnIntent = result.data
+                        returnIntent?.extras?.let { extras ->
+                            extras.getString(SelectThingReturnKey.RETURN_EXTRA_SUBREDDIT_OR_USER_NAME)?.let {
+                                viewModel.setSubreddit(it)
                             }
                         }
                     }
@@ -280,7 +293,19 @@ class CreateModMailConversationActivity: BaseActivity() {
                                 drawableId = R.drawable.ic_add_24dp,
                                 contentDescription = stringResource(R.string.content_description_choose_subreddit_button)
                             ) {
-
+                                subredditLauncher.launch(Intent(
+                                    this@CreateModMailConversationActivity,
+                                    SubscribedThingListingActivity::class.java
+                                ).apply {
+                                    putExtra(
+                                        SubscribedThingListingActivity.EXTRA_THING_SELECTION_MODE,
+                                        true
+                                    )
+                                    putExtra(
+                                        SubscribedThingListingActivity.EXTRA_THING_SELECTION_TYPE,
+                                        SubscribedThingListingActivity.EXTRA_THING_SELECTION_TYPE_SUBREDDIT
+                                    )
+                                })
                             }
                         }
 
