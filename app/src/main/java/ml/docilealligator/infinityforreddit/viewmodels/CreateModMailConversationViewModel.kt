@@ -4,14 +4,24 @@ import androidx.compose.runtime.MutableState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.google.gson.GsonBuilder
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ml.docilealligator.infinityforreddit.apis.RedditAPIKt
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
+import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
+import ml.docilealligator.infinityforreddit.moderation.modmail.ModActionType
+import ml.docilealligator.infinityforreddit.moderation.modmail.ModActionTypeDeserializer
+import ml.docilealligator.infinityforreddit.moderation.modmail.parseConversations
 import ml.docilealligator.infinityforreddit.repositories.CreateModMailConversationRepository
+import ml.docilealligator.infinityforreddit.result.APIError
+import ml.docilealligator.infinityforreddit.result.APIResult
 import ml.docilealligator.infinityforreddit.utils.APIUtils
+import org.json.JSONObject
 import retrofit2.Retrofit
 import retrofit2.create
 
@@ -39,26 +49,27 @@ class CreateModMailConversationViewModel(
     private val _conversationType = MutableStateFlow(ConversationType.USER)
     val conversationType = _conversationType.asStateFlow()
 
+    private val _createdConversation = MutableStateFlow<Conversation?>(null)
+    val createdConversation = _createdConversation.asStateFlow()
+
+    private val _creationError = MutableStateFlow<APIError?>(null)
+    val creationError = _creationError.asStateFlow()
+
     fun createModMailConversation() {
         viewModelScope.launch {
-            try {
-                val response = oauthRetrofit.create<RedditAPIKt>().createModMailConversation(
-                    APIUtils.getOAuthHeader(accessToken),
-                    mutableMapOf<String, String>().apply {
-                        put(APIUtils.BODY_KEY, _body.value)
-                        put(APIUtils.IS_AUTHOR_HIDDEN_KEY, _isAuthorHidden.value.toString())
-                        put(APIUtils.SR_NAME_KEY, _subreddit.value)
-                        put(APIUtils.SUBJECT_KEY, _subject.value)
-                        put(APIUtils.TO_KEY, _conversationTo.value)
-                    }
-                )
-                if (response.isSuccessful) {
-
+            when (val result = repository.createModMailConversation(
+                _body.value,
+                _isAuthorHidden.value,
+                _subreddit.value,
+                _subject.value,
+                conversationTo.value
+            )) {
+                is APIResult.Success<Conversation> -> {
+                    _createdConversation.value = result.data
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                e.printStackTrace()
+                is APIResult.Error -> {
+                    _creationError.value = result.error
+                }
             }
         }
     }

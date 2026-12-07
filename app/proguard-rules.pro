@@ -73,7 +73,9 @@
 -keep class ml.docilealligator.infinityforreddit.postfilter.PostFilterUsage { <fields>; }
 -keep class ml.docilealligator.infinityforreddit.commentfilter.CommentFilter { <fields>; }
 -keep class ml.docilealligator.infinityforreddit.commentfilter.CommentFilterUsage { <fields>; }
--keep class ml.docilealligator.infinityforreddit.RedditError { <fields>; }
+-keep class ml.docilealligator.infinityforreddit.error.RedditError { <fields>; }
+-keep class ml.docilealligator.infinityforreddit.error.ModMailSendMessageError { <fields>; }
+-keep class ml.docilealligator.infinityforreddit.error.ModMailCreateModMailError { <fields>; }
 
 # Prevent proguard from stripping interface information from TypeAdapter, TypeAdapterFactory,
 # JsonSerializer, JsonDeserializer instances (so they can be used in @JsonAdapter)

@@ -1,6 +1,6 @@
 package ml.docilealligator.infinityforreddit.repositories
 
-import ml.docilealligator.infinityforreddit.LoginRequiredError
+import ml.docilealligator.infinityforreddit.error.LoginRequiredError
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModMailUser
 import ml.docilealligator.infinityforreddit.viewmodels.ModConversationAction

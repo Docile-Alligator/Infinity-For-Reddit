@@ -1,4 +1,4 @@
-package ml.docilealligator.infinityforreddit
+package ml.docilealligator.infinityforreddit.error
 
 class RedditError(
     val reason: String?,

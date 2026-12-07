@@ -20,7 +20,7 @@ import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase;
-import ml.docilealligator.infinityforreddit.RedditError;
+import ml.docilealligator.infinityforreddit.error.RedditError;
 import ml.docilealligator.infinityforreddit.account.Account;
 import ml.docilealligator.infinityforreddit.apis.RedditAPI;
 import ml.docilealligator.infinityforreddit.postfilter.PostFilter;

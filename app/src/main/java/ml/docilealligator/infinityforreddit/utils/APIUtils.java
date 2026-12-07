@@ -140,6 +140,7 @@ public class APIUtils {
     public static final String BAN_MESSAGE_KEY = "ban_message";
     public static final String BAN_REASON_KEY = "ban_reason";
     public static final String NOTE_KEY = "note";
+    public static final String SRNAME_KEY = "srName";
 
     public static Map<String, String> getHttpBasicAuthHeader() {
         Map<String, String> params = new HashMap<>();

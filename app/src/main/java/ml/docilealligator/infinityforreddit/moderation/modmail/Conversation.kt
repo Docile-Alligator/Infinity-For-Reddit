@@ -1,9 +1,6 @@
 package ml.docilealligator.infinityforreddit.moderation.modmail
 
 import android.os.Parcelable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.room.Ignore
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
@@ -11,8 +8,9 @@ import com.google.gson.annotations.SerializedName
 import kotlinx.coroutines.CancellationException
 import kotlinx.parcelize.IgnoredOnParcel
 import kotlinx.parcelize.Parcelize
-import ml.docilealligator.infinityforreddit.RedditError
+import ml.docilealligator.infinityforreddit.error.RedditError
 import ml.docilealligator.infinityforreddit.apis.RedditAPIKt
+import ml.docilealligator.infinityforreddit.error.ModMailSendMessageError
 import ml.docilealligator.infinityforreddit.extensions.toEpochMilliForModMail
 import ml.docilealligator.infinityforreddit.utils.APIUtils
 import ml.docilealligator.infinityforreddit.utils.JSONUtils

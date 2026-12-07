@@ -20,7 +20,7 @@ import ml.docilealligator.infinityforreddit.result.AppResult
 import ml.docilealligator.infinityforreddit.comment.PostDetailCommentsCache
 import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
-import ml.docilealligator.infinityforreddit.RedditError
+import ml.docilealligator.infinityforreddit.error.RedditError
 import ml.docilealligator.infinityforreddit.SingleLiveEvent
 import ml.docilealligator.infinityforreddit.account.Account
 import ml.docilealligator.infinityforreddit.apis.RedditAPIKt

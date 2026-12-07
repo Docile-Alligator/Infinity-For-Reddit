@@ -1851,4 +1851,6 @@
     <string name="show_identity_to_recipient">Show my identity to the recipient</string>
     <string name="content_description_choose_recipient_button">Choose recipient button</string>
     <string name="content_description_choose_subreddit_button">Choose subreddit button</string>
+    <string name="create_mod_mail_failed_with_reason">Failed to create mod mail. Reason: %1$s</string>
+    <string name="response_error">Response error.</string>
 </resources>
