@@ -11,48 +11,64 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.TopAppBarDefaults.enterAlwaysScrollBehavior
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
+import com.bumptech.glide.integration.compose.GlideImage
+import com.bumptech.glide.integration.compose.placeholder
+import com.bumptech.glide.request.RequestOptions
+import jp.wasabeef.glide.transformations.RoundedCornersTransformation
 import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper
 import ml.docilealligator.infinityforreddit.customviews.compose.AppTheme
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomCircularWavyProgressIndicator
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomFilledButton
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomIconButton
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomLoadingIndicator
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomModalBottomSheet
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomPositiveTextButton
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomScaffold
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomSpinner
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomSwitch
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextField
+import ml.docilealligator.infinityforreddit.customviews.compose.LocalTypography
+import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryText
 import ml.docilealligator.infinityforreddit.customviews.compose.SwitchRow
 import ml.docilealligator.infinityforreddit.customviews.compose.ToolbarIcon
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
 import ml.docilealligator.infinityforreddit.events.SwitchAccountEvent
 import ml.docilealligator.infinityforreddit.repositories.CreateModMailConversationRepository
-import ml.docilealligator.infinityforreddit.repositories.ModMailSingleConversationRepository
 import ml.docilealligator.infinityforreddit.thing.SelectThingReturnKey
 import ml.docilealligator.infinityforreddit.viewmodels.ConversationType
 import ml.docilealligator.infinityforreddit.viewmodels.CreateModMailConversationViewModel
-import ml.docilealligator.infinityforreddit.viewmodels.ModMailSingleConversationViewModel
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import retrofit2.Retrofit
@@ -81,7 +97,7 @@ class CreateModMailConversationActivity: BaseActivity() {
         }
     }
 
-    @OptIn(ExperimentalMaterial3Api::class)
+    @OptIn(ExperimentalMaterial3Api::class, ExperimentalGlideComposeApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         (application as Infinity).appComponent.inject(this)
 
@@ -119,6 +135,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                 val isAuthorHidden by viewModel.isAuthorHidden.collectAsStateWithLifecycle()
                 val conversationType by viewModel.conversationType.collectAsStateWithLifecycle()
                 val isStateSpinnerShownState = remember { mutableStateOf(false) }
+                var showSelectModeratedSubredditSheet by remember { mutableStateOf(false) }
                 val createdConversation by viewModel.createdConversation.collectAsStateWithLifecycle()
                 val creationError by viewModel.creationError.collectAsStateWithLifecycle()
 
@@ -139,17 +156,6 @@ class CreateModMailConversationActivity: BaseActivity() {
                         returnIntent?.extras?.let { extras ->
                             extras.getString(SelectThingReturnKey.RETURN_EXTRA_SUBREDDIT_OR_USER_NAME)?.let {
                                 viewModel.setConversationTo(it)
-                            }
-                        }
-                    }
-                }
-
-                val subredditLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-                    if (result.resultCode == RESULT_OK) {
-                        val returnIntent = result.data
-                        returnIntent?.extras?.let { extras ->
-                            extras.getString(SelectThingReturnKey.RETURN_EXTRA_SUBREDDIT_OR_USER_NAME)?.let {
-                                viewModel.setSubreddit(it)
                             }
                         }
                     }
@@ -293,19 +299,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                                 drawableId = R.drawable.ic_add_24dp,
                                 contentDescription = stringResource(R.string.content_description_choose_subreddit_button)
                             ) {
-                                subredditLauncher.launch(Intent(
-                                    this@CreateModMailConversationActivity,
-                                    SubscribedThingListingActivity::class.java
-                                ).apply {
-                                    putExtra(
-                                        SubscribedThingListingActivity.EXTRA_THING_SELECTION_MODE,
-                                        true
-                                    )
-                                    putExtra(
-                                        SubscribedThingListingActivity.EXTRA_THING_SELECTION_TYPE,
-                                        SubscribedThingListingActivity.EXTRA_THING_SELECTION_TYPE_SUBREDDIT
-                                    )
-                                })
+                                showSelectModeratedSubredditSheet = true
                             }
                         }
 
@@ -333,6 +327,105 @@ class CreateModMailConversationActivity: BaseActivity() {
                             shape = RoundedCornerShape(16.dp)
                         ) {
                             viewModel.setBody(it)
+                        }
+                    }
+
+                    if (showSelectModeratedSubredditSheet) {
+                        val moderatedSubreddits by viewModel.moderatedSubreddits.collectAsStateWithLifecycle()
+                        val isLoadingModeratedSubreddits by viewModel.isLoadingModeratedSubreddits.collectAsStateWithLifecycle()
+
+                        LaunchedEffect(Unit) {
+                            if (moderatedSubreddits == null) {
+                                viewModel.loadModeratedSubreddits()
+                            }
+                        }
+
+                        CustomModalBottomSheet(onDismissRequest = { showSelectModeratedSubredditSheet = false }) {
+                            LazyColumn(
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                item {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        PrimaryText(
+                                            stringResource(R.string.moderated_subreddits),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .padding(end = 16.dp),
+                                            fontSize = LocalTypography.current.fontSize.size18,
+                                            fontWeight = FontWeight.Bold
+                                        )
+
+                                        Box(
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            CustomCircularWavyProgressIndicator(
+                                                modifier = Modifier
+                                                    .size(20.dp)
+                                                    .alpha(if (isLoadingModeratedSubreddits && moderatedSubreddits != null) 1f else 0f)
+                                            )
+
+                                            CustomPositiveTextButton(
+                                                stringResId = R.string.refresh,
+                                                modifier = Modifier.alpha(if (!isLoadingModeratedSubreddits && moderatedSubreddits != null) 1f else 0f)
+                                            ) {
+                                                viewModel.loadModeratedSubreddits()
+                                            }
+                                        }
+                                    }
+                                }
+
+                                moderatedSubreddits?.let {
+                                    items(
+                                        count = it.size,
+                                        contentType = { _ -> 1 },
+                                        key = { index -> index }
+                                    ) { index: Int ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    showSelectModeratedSubredditSheet = false
+                                                    viewModel.setSubreddit(it[index].displayName)
+                                                }
+                                                .padding(16.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            GlideImage(
+                                                modifier = Modifier
+                                                    .size(36.dp),
+                                                model = it[index].communityIcon,
+                                                failure = placeholder(R.drawable.subreddit_default_icon),
+                                                contentDescription = stringResource(R.string.content_description_subreddit_icon)
+                                            ) {
+                                                it.apply(RequestOptions.bitmapTransform(RoundedCornersTransformation(72, 0)))
+                                            }
+
+                                            PrimaryText(
+                                                it[index].name,
+                                                modifier = Modifier.padding(horizontal = 16.dp)
+                                            )
+                                        }
+                                    }
+                                } ?: run {
+                                    if (isLoadingModeratedSubreddits) {
+                                        item {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(16.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally
+                                            ) {
+                                                CustomLoadingIndicator()
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }

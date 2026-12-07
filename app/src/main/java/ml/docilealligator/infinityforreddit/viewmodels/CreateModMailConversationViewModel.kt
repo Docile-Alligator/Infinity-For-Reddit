@@ -1,29 +1,21 @@
 package ml.docilealligator.infinityforreddit.viewmodels
 
-import androidx.compose.runtime.MutableState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.google.gson.GsonBuilder
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import ml.docilealligator.infinityforreddit.apis.RedditAPIKt
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
-import ml.docilealligator.infinityforreddit.moderation.modmail.ModActionType
-import ml.docilealligator.infinityforreddit.moderation.modmail.ModActionTypeDeserializer
-import ml.docilealligator.infinityforreddit.moderation.modmail.parseConversations
+import ml.docilealligator.infinityforreddit.moderation.modmail.ModMailSubreddit
+import ml.docilealligator.infinityforreddit.moderation.modmail.fetchModMailSubreddits
 import ml.docilealligator.infinityforreddit.repositories.CreateModMailConversationRepository
 import ml.docilealligator.infinityforreddit.result.APIError
 import ml.docilealligator.infinityforreddit.result.APIResult
-import ml.docilealligator.infinityforreddit.utils.APIUtils
-import org.json.JSONObject
+import ml.docilealligator.infinityforreddit.result.AppResult
 import retrofit2.Retrofit
-import retrofit2.create
 
 class CreateModMailConversationViewModel(
     private val redditRoomDatabase: RedditDataRoomDatabase,
@@ -49,6 +41,12 @@ class CreateModMailConversationViewModel(
     private val _conversationType = MutableStateFlow(ConversationType.USER)
     val conversationType = _conversationType.asStateFlow()
 
+    private val _isLoadingModeratedSubreddits = MutableStateFlow(false)
+    val isLoadingModeratedSubreddits = _isLoadingModeratedSubreddits.asStateFlow()
+
+    private val _moderatedSubreddits = MutableStateFlow<List<ModMailSubreddit>?>(null)
+    val moderatedSubreddits = _moderatedSubreddits.asStateFlow()
+
     private val _createdConversation = MutableStateFlow<Conversation?>(null)
     val createdConversation = _createdConversation.asStateFlow()
 
@@ -69,6 +67,33 @@ class CreateModMailConversationViewModel(
                 }
                 is APIResult.Error -> {
                     _creationError.value = result.error
+                }
+            }
+        }
+    }
+
+    fun loadModeratedSubreddits() {
+        if (!_isLoadingModeratedSubreddits.value) {
+            viewModelScope.launch {
+                _isLoadingModeratedSubreddits.value = true
+
+                try {
+                    when (
+                        val result = fetchModMailSubreddits(oauthRetrofit, accessToken)
+                    ) {
+                        is AppResult.Success<List<ModMailSubreddit>> -> {
+                            _moderatedSubreddits.value = result.data
+                        }
+
+                        is AppResult.Error<*> -> {
+
+                        }
+                    }
+
+                    _isLoadingModeratedSubreddits.value = false
+                } catch (e: CancellationException) {
+                    _isLoadingModeratedSubreddits.value = false
+                    throw e
                 }
             }
         }
