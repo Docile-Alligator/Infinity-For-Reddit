@@ -124,7 +124,7 @@ class CreateModMailConversationActivity: BaseActivity() {
         }
 
         viewModel = ViewModelProvider.create(this, CreateModMailConversationViewModel.Factory(
-            mRedditDataRoomDatabase, mOauthRetrofit, accessToken!!,
+            application, mRedditDataRoomDatabase, mOauthRetrofit, accessToken!!,
             CreateModMailConversationRepository(mOauthRetrofit, accessToken!!)))[CreateModMailConversationViewModel::class]
 
         val windowInsetsController = WindowInsetsControllerCompat(window, window.decorView)
@@ -144,6 +144,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                 var showSelectModeratedSubredditSheet by remember { mutableStateOf(false) }
                 val createdConversation by viewModel.createdConversation.collectAsStateWithLifecycle()
                 val creationError by viewModel.creationError.collectAsStateWithLifecycle()
+                var toast: Toast? by remember { mutableStateOf(null) }
 
                 var fromTextWidth by remember { mutableStateOf(0) }
                 var conversationToSpinnerHeight by remember { mutableStateOf(0) }
@@ -167,6 +168,16 @@ class CreateModMailConversationActivity: BaseActivity() {
                                 viewModel.setConversationTo(it)
                             }
                         }
+                    }
+                }
+
+                LaunchedEffect(creationError) {
+                    creationError?.let {
+                        toast?.cancel()
+                        toast = Toast.makeText(this@CreateModMailConversationActivity, it, Toast.LENGTH_SHORT).apply {
+                            show()
+                        }
+                        viewModel.clearCreationError()
                     }
                 }
 

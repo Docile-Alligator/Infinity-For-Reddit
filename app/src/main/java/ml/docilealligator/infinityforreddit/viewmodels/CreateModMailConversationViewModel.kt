@@ -1,5 +1,7 @@
 package ml.docilealligator.infinityforreddit.viewmodels
 
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -7,6 +9,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModMailSubreddit
@@ -19,11 +22,12 @@ import ml.docilealligator.infinityforreddit.subreddit.SubredditData
 import retrofit2.Retrofit
 
 class CreateModMailConversationViewModel(
+    private val application: Application,
     private val redditRoomDatabase: RedditDataRoomDatabase,
     private val oauthRetrofit: Retrofit,
     private var accessToken: String,
     private val repository: CreateModMailConversationRepository
-) : ViewModel() {
+) : AndroidViewModel(application) {
     private val _subreddit = MutableStateFlow<ModMailSubreddit?>(null)
     val subreddit = _subreddit.asStateFlow()
 
@@ -51,7 +55,7 @@ class CreateModMailConversationViewModel(
     private val _createdConversation = MutableStateFlow<Conversation?>(null)
     val createdConversation = _createdConversation.asStateFlow()
 
-    private val _creationError = MutableStateFlow<APIError?>(null)
+    private val _creationError = MutableStateFlow<String?>(null)
     val creationError = _creationError.asStateFlow()
 
     fun createModMailConversation() {
@@ -73,12 +77,16 @@ class CreateModMailConversationViewModel(
                         _createdConversation.value = result.data
                     }
                     is APIResult.Error -> {
-                        _creationError.value = result.error
+                        _creationError.value = when (result.error) {
+                            is APIError.Message -> result.error.message
+                            is APIError.MessageRes -> application.getString(result.error.resId)
+                            is APIError.ResponseCode -> result.error.toString()
+                        }
                     }
                 }
             }
         } ?: run {
-
+            _creationError.value = application.getString(R.string.select_a_subreddit)
         }
     }
 
@@ -133,15 +141,22 @@ class CreateModMailConversationViewModel(
         _conversationType.value = conversationType
     }
 
+    fun clearCreationError() {
+        _creationError.value = null
+    }
+
     @Suppress("UNCHECKED_CAST")
     class Factory(
+        private val application: Application,
         private val redditRoomDatabase: RedditDataRoomDatabase,
         private val oauthRetrofit: Retrofit,
         private val accessToken: String,
         private val repository: CreateModMailConversationRepository
     ) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return CreateModMailConversationViewModel(redditRoomDatabase, oauthRetrofit, accessToken, repository) as T
+            return CreateModMailConversationViewModel(
+                application, redditRoomDatabase, oauthRetrofit, accessToken, repository
+            ) as T
         }
     }
 }
