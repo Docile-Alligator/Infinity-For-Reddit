@@ -56,13 +56,18 @@ class CreateModMailConversationViewModel(
 
     fun createModMailConversation() {
         _subreddit.value?.name?.let {
+            val conversationTo = if (_conversationType.value == ConversationType.SUBREDDIT && !_conversationTo.value.startsWith("r/")) {
+                "r/${_conversationTo.value}"
+            } else {
+                _conversationTo.value
+            }
             viewModelScope.launch {
                 when (val result = repository.createModMailConversation(
                     _body.value,
                     _isAuthorHidden.value,
                     it,
                     _subject.value,
-                    conversationTo.value
+                    conversationTo
                 )) {
                     is APIResult.Success<Conversation> -> {
                         _createdConversation.value = result.data
