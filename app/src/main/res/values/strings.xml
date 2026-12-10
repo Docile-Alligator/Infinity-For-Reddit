@@ -1854,4 +1854,6 @@
     <string name="create_mod_mail_failed_with_reason">Failed to create mod mail. Reason: %1$s</string>
     <string name="response_error">Response error</string>
     <string name="moderated_subreddits">Moderated Subreddits</string>
+    <string name="from">From</string>
+    <string name="to">To</string>
 </resources>

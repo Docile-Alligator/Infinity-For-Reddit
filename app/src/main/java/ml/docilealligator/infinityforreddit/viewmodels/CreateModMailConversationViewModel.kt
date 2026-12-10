@@ -15,6 +15,7 @@ import ml.docilealligator.infinityforreddit.repositories.CreateModMailConversati
 import ml.docilealligator.infinityforreddit.result.APIError
 import ml.docilealligator.infinityforreddit.result.APIResult
 import ml.docilealligator.infinityforreddit.result.AppResult
+import ml.docilealligator.infinityforreddit.subreddit.SubredditData
 import retrofit2.Retrofit
 
 class CreateModMailConversationViewModel(
@@ -23,7 +24,7 @@ class CreateModMailConversationViewModel(
     private var accessToken: String,
     private val repository: CreateModMailConversationRepository
 ) : ViewModel() {
-    private val _subreddit = MutableStateFlow("")
+    private val _subreddit = MutableStateFlow<ModMailSubreddit?>(null)
     val subreddit = _subreddit.asStateFlow()
 
     private val _conversationTo = MutableStateFlow("")
@@ -54,21 +55,25 @@ class CreateModMailConversationViewModel(
     val creationError = _creationError.asStateFlow()
 
     fun createModMailConversation() {
-        viewModelScope.launch {
-            when (val result = repository.createModMailConversation(
-                _body.value,
-                _isAuthorHidden.value,
-                _subreddit.value,
-                _subject.value,
-                conversationTo.value
-            )) {
-                is APIResult.Success<Conversation> -> {
-                    _createdConversation.value = result.data
-                }
-                is APIResult.Error -> {
-                    _creationError.value = result.error
+        _subreddit.value?.name?.let {
+            viewModelScope.launch {
+                when (val result = repository.createModMailConversation(
+                    _body.value,
+                    _isAuthorHidden.value,
+                    it,
+                    _subject.value,
+                    conversationTo.value
+                )) {
+                    is APIResult.Success<Conversation> -> {
+                        _createdConversation.value = result.data
+                    }
+                    is APIResult.Error -> {
+                        _creationError.value = result.error
+                    }
                 }
             }
+        } ?: run {
+
         }
     }
 
@@ -99,7 +104,7 @@ class CreateModMailConversationViewModel(
         }
     }
 
-    fun setSubreddit(subreddit: String) {
+    fun setSubreddit(subreddit: ModMailSubreddit) {
         _subreddit.value = subreddit
     }
 
