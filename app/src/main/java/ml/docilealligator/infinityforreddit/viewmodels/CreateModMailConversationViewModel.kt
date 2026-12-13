@@ -15,10 +15,9 @@ import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModMailSubreddit
 import ml.docilealligator.infinityforreddit.moderation.modmail.fetchModMailSubreddits
 import ml.docilealligator.infinityforreddit.repositories.CreateModMailConversationRepository
-import ml.docilealligator.infinityforreddit.result.APIError
+import ml.docilealligator.infinityforreddit.error.APIError
 import ml.docilealligator.infinityforreddit.result.APIResult
 import ml.docilealligator.infinityforreddit.result.AppResult
-import ml.docilealligator.infinityforreddit.subreddit.SubredditData
 import retrofit2.Retrofit
 
 class CreateModMailConversationViewModel(

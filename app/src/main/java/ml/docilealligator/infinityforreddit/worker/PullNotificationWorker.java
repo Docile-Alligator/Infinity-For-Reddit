@@ -42,7 +42,7 @@ import ml.docilealligator.infinityforreddit.message.ParseMessage;
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation;
 import ml.docilealligator.infinityforreddit.moderation.modmail.ModMailNotificationSenderKt;
 import ml.docilealligator.infinityforreddit.moderation.modmail.UnreadModMailFetcherKt;
-import ml.docilealligator.infinityforreddit.result.APIError;
+import ml.docilealligator.infinityforreddit.error.APIError;
 import ml.docilealligator.infinityforreddit.result.APIResult;
 import ml.docilealligator.infinityforreddit.utils.APIUtils;
 import ml.docilealligator.infinityforreddit.utils.JSONUtils;

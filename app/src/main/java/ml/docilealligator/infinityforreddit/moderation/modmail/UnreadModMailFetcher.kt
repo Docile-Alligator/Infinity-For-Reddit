@@ -2,7 +2,7 @@ package ml.docilealligator.infinityforreddit.moderation.modmail
 
 import kotlinx.coroutines.runBlocking
 import ml.docilealligator.infinityforreddit.apis.RedditAPIKt
-import ml.docilealligator.infinityforreddit.result.APIError
+import ml.docilealligator.infinityforreddit.error.APIError
 import ml.docilealligator.infinityforreddit.result.APIResult
 import ml.docilealligator.infinityforreddit.utils.APIUtils
 import retrofit2.Retrofit

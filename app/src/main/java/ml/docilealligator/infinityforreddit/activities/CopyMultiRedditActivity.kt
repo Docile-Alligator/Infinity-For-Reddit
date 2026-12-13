@@ -55,7 +55,6 @@ import com.bumptech.glide.request.RequestOptions
 import jp.wasabeef.glide.transformations.RoundedCornersTransformation
 import kotlinx.coroutines.launch
 import ml.docilealligator.infinityforreddit.state.ActionState
-import ml.docilealligator.infinityforreddit.state.ActionStateError
 import ml.docilealligator.infinityforreddit.state.DataLoadState
 import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
@@ -69,6 +68,7 @@ import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryIcon
 import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryText
 import ml.docilealligator.infinityforreddit.customviews.compose.ThemedTopAppBar
 import ml.docilealligator.infinityforreddit.customviews.compose.ToolbarIcon
+import ml.docilealligator.infinityforreddit.error.AppError
 import ml.docilealligator.infinityforreddit.multireddit.ExpandedSubredditInMultiReddit
 import ml.docilealligator.infinityforreddit.multireddit.MultiReddit
 import ml.docilealligator.infinityforreddit.repositories.CopyMultiRedditActivityRepositoryImpl
@@ -151,8 +151,8 @@ class CopyMultiRedditActivity : BaseActivity() {
                             val error = (copyMultiRedditState as ActionState.Error).error
                             scope.launch {
                                 when (error) {
-                                    is ActionStateError.Message -> snackbarHostState.showSnackbar(error.message)
-                                    is ActionStateError.MessageRes -> snackbarHostState.showSnackbar(context.getString(error.resId))
+                                    is AppError.Message -> snackbarHostState.showSnackbar(error.message)
+                                    is AppError.MessageRes -> snackbarHostState.showSnackbar(context.getString(error.resId))
                                 }
                             }
                         }

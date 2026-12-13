@@ -8,10 +8,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import ml.docilealligator.infinityforreddit.result.APIError
+import ml.docilealligator.infinityforreddit.error.AppError
+import ml.docilealligator.infinityforreddit.error.APIError
 import ml.docilealligator.infinityforreddit.result.APIResult
 import ml.docilealligator.infinityforreddit.state.ActionState
-import ml.docilealligator.infinityforreddit.state.ActionStateError
 import ml.docilealligator.infinityforreddit.state.DataLoadState
 import ml.docilealligator.infinityforreddit.multireddit.MultiReddit
 import ml.docilealligator.infinityforreddit.repositories.CopyMultiRedditActivityRepository
@@ -29,8 +29,8 @@ class CopyMultiRedditActivityViewModel(
     private val _multiRedditState = MutableStateFlow<DataLoadState<MultiReddit>>(DataLoadState.Loading)
     val multiRedditState: StateFlow<DataLoadState<MultiReddit>> = _multiRedditState.asStateFlow()
 
-    private val  _copyMultiRedditState = MutableStateFlow<ActionState>(ActionState.Idle)
-    val copyMultiRedditState: StateFlow<ActionState> = _copyMultiRedditState.asStateFlow()
+    private val  _copyMultiRedditState = MutableStateFlow<ActionState<MultiReddit?>>(ActionState.Idle)
+    val copyMultiRedditState: StateFlow<ActionState<MultiReddit?>> = _copyMultiRedditState.asStateFlow()
 
     fun setName(name: String) {
         _name.value = name
@@ -74,13 +74,13 @@ class CopyMultiRedditActivityViewModel(
                     val error =result.error
                     when (error) {
                         is APIError.Message -> _copyMultiRedditState.value = ActionState.Error(
-                            ActionStateError.Message(error.message)
+                            AppError.Message(error.message)
                         )
                         is APIError.MessageRes -> _copyMultiRedditState.value = ActionState.Error(
-                            ActionStateError.MessageRes(error.resId)
+                            AppError.MessageRes(error.resId)
                         )
                         is APIError.ResponseCode -> ActionState.Error(
-                            ActionStateError.Message(error.code.toString())
+                            AppError.Message(error.code.toString())
                         )
                     }
                 }

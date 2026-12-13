@@ -2,7 +2,7 @@ package ml.docilealligator.infinityforreddit.repositories
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import ml.docilealligator.infinityforreddit.result.APIError
+import ml.docilealligator.infinityforreddit.error.APIError
 import ml.docilealligator.infinityforreddit.result.APIResult
 import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase

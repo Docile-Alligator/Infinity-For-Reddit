@@ -6,7 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ml.docilealligator.infinityforreddit.apis.RedditAPIKt
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
-import ml.docilealligator.infinityforreddit.result.APIError
+import ml.docilealligator.infinityforreddit.error.APIError
 import ml.docilealligator.infinityforreddit.result.AppResult
 import ml.docilealligator.infinityforreddit.utils.APIUtils
 import org.json.JSONException
