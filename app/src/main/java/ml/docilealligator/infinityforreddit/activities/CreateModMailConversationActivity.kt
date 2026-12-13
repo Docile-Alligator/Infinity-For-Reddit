@@ -46,20 +46,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.bumptech.glide.integration.compose.placeholder
 import com.bumptech.glide.request.RequestOptions
 import jp.wasabeef.glide.transformations.RoundedCornersTransformation
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.activities.ModMailSingleConversationActivity.Companion.startModMailSingleConversationActivity
+import ml.docilealligator.infinityforreddit.adapters.MarkdownBottomBarRecyclerViewAdapter
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper
+import ml.docilealligator.infinityforreddit.customviews.LinearLayoutManagerBugFixed
 import ml.docilealligator.infinityforreddit.customviews.compose.AppTheme
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomCircularWavyProgressIndicator
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomHorizontalDivider
@@ -76,7 +80,6 @@ import ml.docilealligator.infinityforreddit.customviews.compose.SecondaryText
 import ml.docilealligator.infinityforreddit.customviews.compose.SwitchRow
 import ml.docilealligator.infinityforreddit.customviews.compose.ToolbarIcon
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
-import ml.docilealligator.infinityforreddit.error.AppError
 import ml.docilealligator.infinityforreddit.events.SwitchAccountEvent
 import ml.docilealligator.infinityforreddit.extensions.pxToDp
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
@@ -158,6 +161,19 @@ class CreateModMailConversationActivity: BaseActivity() {
 
                 var fromTextWidth by remember { mutableIntStateOf(0) }
                 var conversationToSpinnerHeight by remember { mutableIntStateOf(0) }
+
+                val adapter = remember {
+                    MarkdownBottomBarRecyclerViewAdapter(
+                        mCustomThemeWrapper,
+                        object : MarkdownBottomBarRecyclerViewAdapter.ItemClickListener {
+                            override fun onClick(item: Int) {
+
+                            }
+
+                            override fun onUploadImage() {
+                            }
+                        })
+                }
 
                 val scope = rememberCoroutineScope()
 
@@ -245,70 +261,90 @@ class CreateModMailConversationActivity: BaseActivity() {
                     Column(
                         modifier = Modifier
                             .padding(innerPadding)
-                            .verticalScroll(rememberScrollState())
                     ) {
-                        Row {
-                            SecondaryText(
-                                R.string.to,
-                                modifier = Modifier
-                                    .padding(vertical = 16.dp)
-                                    .padding(start = 16.dp)
-                                    .width(fromTextWidth.pxToDp())
-                                    .height(conversationToSpinnerHeight.pxToDp())
-                                    .wrapContentHeight(),
-                                textAlign = TextAlign.End
-                            )
-
-                            Column {
-                                CustomSpinner(
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .verticalScroll(rememberScrollState())
+                        ) {
+                            Row {
+                                SecondaryText(
+                                    R.string.to,
                                     modifier = Modifier
-                                        .padding(16.dp)
-                                        .onGloballyPositioned {
-                                            conversationToSpinnerHeight = it.size.height
-                                        },
-                                    isSpinnerShownState = isStateSpinnerShownState,
-                                    spinnerButtonText = conversationType.title,
-                                    options = ConversationType.entries,
-                                    optionName = { conversationType ->
-                                        conversationType.title
-                                    }
-                                ) {
-                                    viewModel.setConversationType(it)
-                                    viewModel.setConversationTo("")
-                                    if (it == ConversationType.INTERNAL) {
-                                        viewModel.setIsAuthorHidden(false)
-                                    }
-                                }
+                                        .padding(vertical = 16.dp)
+                                        .padding(start = 16.dp)
+                                        .width(fromTextWidth.pxToDp())
+                                        .height(conversationToSpinnerHeight.pxToDp())
+                                        .wrapContentHeight(),
+                                    textAlign = TextAlign.End
+                                )
 
-                                AnimatedVisibility(conversationType != ConversationType.INTERNAL) {
-                                    Column {
-                                        Row(
-                                            modifier = Modifier
-                                                .padding(horizontal = 16.dp)
-                                                .padding(bottom = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            CustomTextField(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .padding(end = 16.dp),
-                                                value = conversationTo,
-                                                placeholder = stringResource(R.string.recipient),
-                                                shape = RoundedCornerShape(16.dp)
-                                            ) {
-                                                viewModel.setConversationTo(it)
-                                            }
+                                Column {
+                                    CustomSpinner(
+                                        modifier = Modifier
+                                            .padding(16.dp)
+                                            .onGloballyPositioned {
+                                                conversationToSpinnerHeight = it.size.height
+                                            },
+                                        isSpinnerShownState = isStateSpinnerShownState,
+                                        spinnerButtonText = conversationType.title,
+                                        options = ConversationType.entries,
+                                        optionName = { conversationType ->
+                                            conversationType.title
+                                        }
+                                    ) {
+                                        viewModel.setConversationType(it)
+                                        viewModel.setConversationTo("")
+                                        if (it == ConversationType.INTERNAL) {
+                                            viewModel.setIsAuthorHidden(false)
+                                        }
+                                    }
 
-                                            CustomIconButton(
+                                    AnimatedVisibility(conversationType != ConversationType.INTERNAL) {
+                                        Column {
+                                            Row(
                                                 modifier = Modifier
-                                                    .size(24.dp),
-                                                drawableId = R.drawable.ic_add_24dp,
-                                                contentDescription = stringResource(R.string.content_description_choose_recipient_button)
+                                                    .padding(horizontal = 16.dp)
+                                                    .padding(bottom = 8.dp),
+                                                verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                when (conversationType) {
-                                                    ConversationType.USER -> {
-                                                        conversationToUserLauncher.launch(
-                                                            Intent(this@CreateModMailConversationActivity,
+                                                CustomTextField(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .padding(end = 16.dp),
+                                                    value = conversationTo,
+                                                    placeholder = stringResource(R.string.recipient),
+                                                    shape = RoundedCornerShape(16.dp)
+                                                ) {
+                                                    viewModel.setConversationTo(it)
+                                                }
+
+                                                CustomIconButton(
+                                                    modifier = Modifier
+                                                        .size(24.dp),
+                                                    drawableId = R.drawable.ic_add_24dp,
+                                                    contentDescription = stringResource(R.string.content_description_choose_recipient_button)
+                                                ) {
+                                                    when (conversationType) {
+                                                        ConversationType.USER -> {
+                                                            conversationToUserLauncher.launch(
+                                                                Intent(this@CreateModMailConversationActivity,
+                                                                    SubscribedThingListingActivity::class.java
+                                                                ).apply {
+                                                                    putExtra(
+                                                                        SubscribedThingListingActivity.EXTRA_THING_SELECTION_MODE,
+                                                                        true
+                                                                    )
+                                                                    putExtra(
+                                                                        SubscribedThingListingActivity.EXTRA_THING_SELECTION_TYPE,
+                                                                        SubscribedThingListingActivity.EXTRA_THING_SELECTION_TYPE_USER
+                                                                    )
+                                                                }
+                                                            )
+                                                        }
+                                                        ConversationType.SUBREDDIT -> {
+                                                            conversationToSubredditLauncher.launch(Intent(
+                                                                this@CreateModMailConversationActivity,
                                                                 SubscribedThingListingActivity::class.java
                                                             ).apply {
                                                                 putExtra(
@@ -317,111 +353,121 @@ class CreateModMailConversationActivity: BaseActivity() {
                                                                 )
                                                                 putExtra(
                                                                     SubscribedThingListingActivity.EXTRA_THING_SELECTION_TYPE,
-                                                                    SubscribedThingListingActivity.EXTRA_THING_SELECTION_TYPE_USER
+                                                                    SubscribedThingListingActivity.EXTRA_THING_SELECTION_TYPE_SUBREDDIT
                                                                 )
-                                                            }
-                                                        )
-                                                    }
-                                                    ConversationType.SUBREDDIT -> {
-                                                        conversationToSubredditLauncher.launch(Intent(
-                                                            this@CreateModMailConversationActivity,
-                                                            SubscribedThingListingActivity::class.java
-                                                        ).apply {
-                                                            putExtra(
-                                                                SubscribedThingListingActivity.EXTRA_THING_SELECTION_MODE,
-                                                                true
-                                                            )
-                                                            putExtra(
-                                                                SubscribedThingListingActivity.EXTRA_THING_SELECTION_TYPE,
-                                                                SubscribedThingListingActivity.EXTRA_THING_SELECTION_TYPE_SUBREDDIT
-                                                            )
-                                                        })
-                                                    }
-                                                    ConversationType.INTERNAL -> {
-                                                        // Not applicable
+                                                            })
+                                                        }
+                                                        ConversationType.INTERNAL -> {
+                                                            // Not applicable
+                                                        }
                                                     }
                                                 }
                                             }
-                                        }
 
-                                        SwitchRow(
-                                            checked = !isAuthorHidden,
-                                            title = stringResource(R.string.show_identity_to_recipient)
-                                        ) {
-                                            viewModel.setIsAuthorHidden(!isAuthorHidden)
+                                            SwitchRow(
+                                                checked = !isAuthorHidden,
+                                                title = stringResource(R.string.show_identity_to_recipient)
+                                            ) {
+                                                viewModel.setIsAuthorHidden(!isAuthorHidden)
+                                            }
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        Row(
-                            modifier = Modifier
-                                .clickable {
-                                    showSelectModeratedSubredditSheet = true
-                                }
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            SecondaryText(
-                                R.string.from,
+                            Row(
                                 modifier = Modifier
-                                    .onGloballyPositioned {
-                                        fromTextWidth = it.size.width
+                                    .clickable {
+                                        showSelectModeratedSubredditSheet = true
                                     }
-                            )
-
-                            subreddit?.let {
-                                Spacer(modifier = Modifier.width(16.dp))
-
-                                GlideImage(
+                                    .padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                SecondaryText(
+                                    R.string.from,
                                     modifier = Modifier
-                                        .size(36.dp),
-                                    model = it.communityIcon,
-                                    failure = placeholder(R.drawable.subreddit_default_icon),
-                                    contentDescription = stringResource(R.string.content_description_subreddit_icon)
-                                ) {
-                                    it.apply(RequestOptions.bitmapTransform(RoundedCornersTransformation(72, 0)))
+                                        .onGloballyPositioned {
+                                            fromTextWidth = it.size.width
+                                        }
+                                )
+
+                                subreddit?.let {
+                                    Spacer(modifier = Modifier.width(16.dp))
+
+                                    GlideImage(
+                                        modifier = Modifier
+                                            .size(36.dp),
+                                        model = it.communityIcon,
+                                        failure = placeholder(R.drawable.subreddit_default_icon),
+                                        contentDescription = stringResource(R.string.content_description_subreddit_icon)
+                                    ) {
+                                        it.apply(RequestOptions.bitmapTransform(RoundedCornersTransformation(72, 0)))
+                                    }
                                 }
+
+                                PrimaryText(
+                                    subreddit?.displayName ?: stringResource(R.string.choose_a_subreddit),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(horizontal = 16.dp),
+                                )
                             }
 
-                            PrimaryText(
-                                subreddit?.displayName ?: stringResource(R.string.choose_a_subreddit),
+                            CustomHorizontalDivider()
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            CustomTextField(
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .fillMaxWidth()
+                                    .padding(bottom = 16.dp)
                                     .padding(horizontal = 16.dp),
-                            )
+                                value = subject,
+                                placeholder = stringResource(R.string.subject),
+                                shape = RoundedCornerShape(16.dp),
+                                maxChar = 100
+                            ) {
+                                viewModel.setSubject(it)
+                            }
+
+                            CustomTextField(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 16.dp)
+                                    .padding(horizontal = 16.dp),
+                                value = body,
+                                placeholder = stringResource(R.string.content),
+                                minLines = 10,
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                viewModel.setBody(it)
+                            }
                         }
 
-                        CustomHorizontalDivider()
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        CustomTextField(
+                        AndroidView(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(bottom = 16.dp)
-                                .padding(horizontal = 16.dp),
-                            value = subject,
-                            placeholder = stringResource(R.string.subject),
-                            shape = RoundedCornerShape(16.dp),
-                            maxChar = 100
-                        ) {
-                            viewModel.setSubject(it)
-                        }
+                                .padding(horizontal = 8.dp),
+                            factory = { context ->
+                                // Creates view
+                                RecyclerView(context).apply {
+                                    isNestedScrollingEnabled = false
+                                    layoutManager = LinearLayoutManagerBugFixed(
+                                        this@CreateModMailConversationActivity,
+                                        LinearLayoutManager.HORIZONTAL, true
+                                    ).setStackFromEndAndReturnCurrentObject()
+                                    this.adapter = adapter
+                                }
+                            },
+                            update = { view ->
+                                // View's been inflated or state read in this block has been updated
+                                // Add logic here if necessary
 
-                        CustomTextField(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 16.dp)
-                                .padding(horizontal = 16.dp),
-                            value = body,
-                            placeholder = stringResource(R.string.content),
-                            minLines = 10,
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            viewModel.setBody(it)
-                        }
+                                // As selectedItem is read here, AndroidView will recompose
+                                // whenever the state changes
+                                // Example of Compose -> View communication
+                            }
+                        )
                     }
 
                     if (showSelectModeratedSubredditSheet) {
