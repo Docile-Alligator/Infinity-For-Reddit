@@ -47,7 +47,7 @@ public class FullMarkdownActivity extends BaseActivity {
 
     public static final String EXTRA_MARKDOWN = "EM";
     public static final String EXTRA_IS_NSFW = "EIN";
-    public static final String EXTRA_SUBMIT_POST = "ESP";
+    public static final String EXTRA_SUBMIT = "ES";
 
     @Inject
     @Named("default")
@@ -174,7 +174,7 @@ public class FullMarkdownActivity extends BaseActivity {
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        if (getIntent().getBooleanExtra(EXTRA_SUBMIT_POST, false)) {
+        if (getIntent().getBooleanExtra(EXTRA_SUBMIT, false)) {
             getMenuInflater().inflate(R.menu.full_markdown_activity, menu);
             applyMenuItemTheme(menu);
         }

@@ -1860,4 +1860,5 @@
     <string name="create_mod_mail_conversation_failed_with_reason">Failed to create the mod mail conversation. Reason: %1$s</string>
     <string name="mod_mail_recipient_required">Please select a recipient</string>
     <string name="mod_mail_subject_required">Please enter a subject</string>
+    <string name="content_description_preview_button">Preview button</string>
 </resources>

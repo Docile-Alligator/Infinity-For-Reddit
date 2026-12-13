@@ -177,6 +177,31 @@ class CreateModMailConversationActivity: BaseActivity() {
 
                 val scope = rememberCoroutineScope()
 
+                fun createModMail() {
+                    subreddit?.let {
+                        val errorMessage = if (conversationTo.isEmpty()) {
+                            getString(R.string.mod_mail_recipient_required)
+                        } else if (subject.isEmpty()) {
+                            getString(R.string.mod_mail_subject_required)
+                        } else {
+                            null
+                        }
+                        errorMessage?.let {
+                            scope.launch {
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                snackbarHostState.showSnackbar(it)
+                            }
+                        } ?: run {
+                            viewModel.createModMailConversation(it)
+                        }
+                    } ?: run {
+                        scope.launch {
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            snackbarHostState.showSnackbar(getString(R.string.select_a_subreddit))
+                        }
+                    }
+                }
+
                 val conversationToUserLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
                     if (result.resultCode == RESULT_OK) {
                         val returnIntent = result.data
@@ -196,6 +221,12 @@ class CreateModMailConversationActivity: BaseActivity() {
                                 viewModel.setConversationTo(it)
                             }
                         }
+                    }
+                }
+
+                val markdownPreviewLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+                    if (result.resultCode == RESULT_OK) {
+                        createModMail()
                     }
                 }
 
@@ -227,28 +258,23 @@ class CreateModMailConversationActivity: BaseActivity() {
                     },
                     actions = {
                         IconButton(onClick = {
-                            subreddit?.let {
-                                val errorMessage = if (conversationTo.isEmpty()) {
-                                    getString(R.string.mod_mail_recipient_required)
-                                } else if (subject.isEmpty()) {
-                                    getString(R.string.mod_mail_subject_required)
-                                } else {
-                                    null
-                                }
-                                errorMessage?.let {
-                                    scope.launch {
-                                        snackbarHostState.currentSnackbarData?.dismiss()
-                                        snackbarHostState.showSnackbar(it)
-                                    }
-                                } ?: run {
-                                    viewModel.createModMailConversation(it)
-                                }
-                            } ?: run {
-                                scope.launch {
-                                    snackbarHostState.currentSnackbarData?.dismiss()
-                                    snackbarHostState.showSnackbar(getString(R.string.select_a_subreddit))
-                                }
-                            }
+                            markdownPreviewLauncher.launch(
+                                Intent(
+                                    this@CreateModMailConversationActivity,
+                                    FullMarkdownActivity::class.java
+                                ).apply {
+                                    putExtra(FullMarkdownActivity.EXTRA_MARKDOWN, body)
+                                    putExtra(FullMarkdownActivity.EXTRA_SUBMIT, true)
+                                })
+                        }) {
+                            ToolbarIcon(
+                                drawableId = R.drawable.ic_preview_day_night_24dp,
+                                contentDescription = stringResource(R.string.content_description_preview_button)
+                            )
+                        }
+
+                        IconButton(onClick = {
+                            createModMail()
                         }) {
                             ToolbarIcon(
                                 drawableId = R.drawable.ic_send_rounded_24dp,
