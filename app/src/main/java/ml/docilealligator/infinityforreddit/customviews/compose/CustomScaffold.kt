@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TopAppBarDefaults.enterAlwaysScrollBehavior
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -19,6 +21,7 @@ fun CustomScaffold(
     windowInsetsController: WindowInsetsControllerCompat,
     triggerBackPress: () -> Unit,
     floatingActionButton: @Composable () -> Unit = {},
+    snackbarHost: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable (innerPadding: PaddingValues) -> Unit
 ) {
@@ -35,7 +38,8 @@ fun CustomScaffold(
             }
         },
         containerColor = Color(LocalAppTheme.current.backgroundColor),
-        floatingActionButton = floatingActionButton
+        floatingActionButton = floatingActionButton,
+        snackbarHost = snackbarHost,
     ) { innerPadding ->
         content(innerPadding)
     }

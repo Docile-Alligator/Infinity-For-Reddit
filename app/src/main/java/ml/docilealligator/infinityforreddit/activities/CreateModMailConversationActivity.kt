@@ -28,9 +28,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TopAppBarDefaults.enterAlwaysScrollBehavior
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -127,7 +130,7 @@ class CreateModMailConversationActivity: BaseActivity() {
         }
 
         viewModel = ViewModelProvider.create(this, CreateModMailConversationViewModel.Factory(
-            mRedditDataRoomDatabase, mOauthRetrofit, accessToken!!,
+            mOauthRetrofit, accessToken!!,
             CreateModMailConversationRepository(mOauthRetrofit, accessToken!!)))[CreateModMailConversationViewModel::class]
 
         val windowInsetsController = WindowInsetsControllerCompat(window, window.decorView)
@@ -148,8 +151,10 @@ class CreateModMailConversationActivity: BaseActivity() {
                 val creationState by viewModel.creationState.collectAsStateWithLifecycle()
                 var toast: Toast? by remember { mutableStateOf(null) }
 
-                var fromTextWidth by remember { mutableStateOf(0) }
-                var conversationToSpinnerHeight by remember { mutableStateOf(0) }
+                val snackbarHostState = remember { SnackbarHostState() }
+
+                var fromTextWidth by remember { mutableIntStateOf(0) }
+                var conversationToSpinnerHeight by remember { mutableIntStateOf(0) }
 
                 val conversationToUserLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
                     if (result.resultCode == RESULT_OK) {
@@ -193,6 +198,8 @@ class CreateModMailConversationActivity: BaseActivity() {
                         ).apply {
                             show()
                         }
+                    } else if (creationState is ActionState.Running) {
+                        snackbarHostState.showSnackbar(this@CreateModMailConversationActivity.getString(R.string.creating_mod_mail_conversation))
                     }
                 }
 
@@ -201,6 +208,9 @@ class CreateModMailConversationActivity: BaseActivity() {
                     isImmersiveInterfaceEnabled = isImmersiveInterfaceEnabled,
                     scrollBehavior = scrollBehavior,
                     windowInsetsController = windowInsetsController,
+                    snackbarHost = {
+                        SnackbarHost(hostState = snackbarHostState)
+                    },
                     actions = {
                         IconButton(onClick = {
                             viewModel.createModMailConversation()

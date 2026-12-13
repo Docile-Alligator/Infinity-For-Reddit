@@ -23,7 +23,6 @@ import ml.docilealligator.infinityforreddit.state.ActionState
 import retrofit2.Retrofit
 
 class CreateModMailConversationViewModel(
-    private val redditRoomDatabase: RedditDataRoomDatabase,
     private val oauthRetrofit: Retrofit,
     private var accessToken: String,
     private val repository: CreateModMailConversationRepository
@@ -51,12 +50,6 @@ class CreateModMailConversationViewModel(
 
     private val _moderatedSubreddits = MutableStateFlow<List<ModMailSubreddit>?>(null)
     val moderatedSubreddits = _moderatedSubreddits.asStateFlow()
-
-    /*private val _createdConversation = MutableStateFlow<Conversation?>(null)
-    val createdConversation = _createdConversation.asStateFlow()
-
-    private val _creationError = MutableStateFlow<String?>(null)
-    val creationError = _creationError.asStateFlow()*/
 
     private val _creationState = MutableStateFlow<ActionState<Conversation>>(ActionState.Idle)
     val creationState = _creationState.asStateFlow()
@@ -148,14 +141,13 @@ class CreateModMailConversationViewModel(
 
     @Suppress("UNCHECKED_CAST")
     class Factory(
-        private val redditRoomDatabase: RedditDataRoomDatabase,
         private val oauthRetrofit: Retrofit,
         private val accessToken: String,
         private val repository: CreateModMailConversationRepository
     ) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             return CreateModMailConversationViewModel(
-                redditRoomDatabase, oauthRetrofit, accessToken, repository
+                oauthRetrofit, accessToken, repository
             ) as T
         }
     }

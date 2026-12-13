@@ -4,9 +4,9 @@ import android.content.Context
 import androidx.annotation.StringRes
 
 sealed class AppError {
-    data class Message(val message: String) : AppError()
-    data class MessageRes(@param:StringRes val resId: Int) : AppError()
-    data class ResponseCode(val code: Int) : AppError()
+    class Message(val message: String) : AppError()
+    class MessageRes(@param:StringRes val resId: Int) : AppError()
+    class ResponseCode(val code: Int) : AppError()
 
     fun getFullErrorMessage(context: Context, @StringRes messageResId: Int): String {
         return when (this) {
