@@ -20,6 +20,7 @@ import ml.docilealligator.infinityforreddit.error.AppError
 import ml.docilealligator.infinityforreddit.result.APIResult
 import ml.docilealligator.infinityforreddit.result.AppResult
 import ml.docilealligator.infinityforreddit.state.ActionState
+import ml.docilealligator.infinityforreddit.subreddit.SubredditData
 import retrofit2.Retrofit
 
 class CreateModMailConversationViewModel(
@@ -54,37 +55,33 @@ class CreateModMailConversationViewModel(
     private val _creationState = MutableStateFlow<ActionState<Conversation>>(ActionState.Idle)
     val creationState = _creationState.asStateFlow()
 
-    fun createModMailConversation() {
-        _subreddit.value?.name?.let {
-            _creationState.value = ActionState.Running
+    fun createModMailConversation(subreddit: ModMailSubreddit) {
+        _creationState.value = ActionState.Running
 
-            val conversationTo = if (_conversationType.value == ConversationType.SUBREDDIT && !_conversationTo.value.startsWith("r/")) {
-                "r/${_conversationTo.value}"
-            } else {
-                _conversationTo.value
-            }
-            viewModelScope.launch {
-                when (val result = repository.createModMailConversation(
-                    _body.value,
-                    _isAuthorHidden.value,
-                    it,
-                    _subject.value,
-                    conversationTo
-                )) {
-                    is APIResult.Success<Conversation> -> {
-                        _creationState.value = ActionState.Success(result.data)
-                    }
-                    is APIResult.Error -> {
-                        _creationState.value = ActionState.Error(when (result.error) {
-                            is APIError.Message -> AppError.Message(result.error.message)
-                            is APIError.MessageRes -> AppError.MessageRes(result.error.resId)
-                            is APIError.ResponseCode -> AppError.ResponseCode(result.error.code)
-                        })
-                    }
+        val conversationTo = if (_conversationType.value == ConversationType.SUBREDDIT && !_conversationTo.value.startsWith("r/")) {
+            "r/${_conversationTo.value}"
+        } else {
+            _conversationTo.value
+        }
+        viewModelScope.launch {
+            when (val result = repository.createModMailConversation(
+                _body.value,
+                _isAuthorHidden.value,
+                subreddit.name,
+                _subject.value,
+                conversationTo
+            )) {
+                is APIResult.Success<Conversation> -> {
+                    _creationState.value = ActionState.Success(result.data)
+                }
+                is APIResult.Error -> {
+                    _creationState.value = ActionState.Error(when (result.error) {
+                        is APIError.Message -> AppError.Message(result.error.message)
+                        is APIError.MessageRes -> AppError.MessageRes(result.error.resId)
+                        is APIError.ResponseCode -> AppError.ResponseCode(result.error.code)
+                    })
                 }
             }
-        } ?: run {
-            _creationState.value = ActionState.Error(AppError.MessageRes(R.string.select_a_subreddit))
         }
     }
 

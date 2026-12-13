@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +54,8 @@ import com.bumptech.glide.integration.compose.GlideImage
 import com.bumptech.glide.integration.compose.placeholder
 import com.bumptech.glide.request.RequestOptions
 import jp.wasabeef.glide.transformations.RoundedCornersTransformation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.activities.ModMailSingleConversationActivity.Companion.startModMailSingleConversationActivity
@@ -73,6 +76,7 @@ import ml.docilealligator.infinityforreddit.customviews.compose.SecondaryText
 import ml.docilealligator.infinityforreddit.customviews.compose.SwitchRow
 import ml.docilealligator.infinityforreddit.customviews.compose.ToolbarIcon
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
+import ml.docilealligator.infinityforreddit.error.AppError
 import ml.docilealligator.infinityforreddit.events.SwitchAccountEvent
 import ml.docilealligator.infinityforreddit.extensions.pxToDp
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
@@ -149,12 +153,13 @@ class CreateModMailConversationActivity: BaseActivity() {
                 val isStateSpinnerShownState = remember { mutableStateOf(false) }
                 var showSelectModeratedSubredditSheet by remember { mutableStateOf(false) }
                 val creationState by viewModel.creationState.collectAsStateWithLifecycle()
-                var toast: Toast? by remember { mutableStateOf(null) }
 
                 val snackbarHostState = remember { SnackbarHostState() }
 
                 var fromTextWidth by remember { mutableIntStateOf(0) }
                 var conversationToSpinnerHeight by remember { mutableIntStateOf(0) }
+
+                val scope = rememberCoroutineScope()
 
                 val conversationToUserLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
                     if (result.resultCode == RESULT_OK) {
@@ -187,17 +192,10 @@ class CreateModMailConversationActivity: BaseActivity() {
                             )
                         }
                     } else if (creationState is ActionState.Error) {
-                        toast?.cancel()
-                        toast = Toast.makeText(
+                        snackbarHostState.showSnackbar((creationState as ActionState.Error).error.getFullErrorMessage(
                             this@CreateModMailConversationActivity,
-                            (creationState as ActionState.Error).error.getFullErrorMessage(
-                                this@CreateModMailConversationActivity,
-                                R.string.create_mod_mail_conversation_failed_with_reason
-                            ),
-                            Toast.LENGTH_SHORT
-                        ).apply {
-                            show()
-                        }
+                            R.string.create_mod_mail_conversation_failed_with_reason
+                        ))
                     } else if (creationState is ActionState.Running) {
                         snackbarHostState.showSnackbar(this@CreateModMailConversationActivity.getString(R.string.creating_mod_mail_conversation))
                     }
@@ -213,7 +211,28 @@ class CreateModMailConversationActivity: BaseActivity() {
                     },
                     actions = {
                         IconButton(onClick = {
-                            viewModel.createModMailConversation()
+                            subreddit?.let {
+                                val errorMessage = if (conversationTo.isEmpty()) {
+                                    getString(R.string.mod_mail_recipient_required)
+                                } else if (subject.isEmpty()) {
+                                    getString(R.string.mod_mail_subject_required)
+                                } else {
+                                    null
+                                }
+                                errorMessage?.let {
+                                    scope.launch {
+                                        snackbarHostState.currentSnackbarData?.dismiss()
+                                        snackbarHostState.showSnackbar(it)
+                                    }
+                                } ?: run {
+                                    viewModel.createModMailConversation(it)
+                                }
+                            } ?: run {
+                                scope.launch {
+                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                    snackbarHostState.showSnackbar(getString(R.string.select_a_subreddit))
+                                }
+                            }
                         }) {
                             ToolbarIcon(
                                 drawableId = R.drawable.ic_send_rounded_24dp,
