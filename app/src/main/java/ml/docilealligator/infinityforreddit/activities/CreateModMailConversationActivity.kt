@@ -52,6 +52,7 @@ import com.bumptech.glide.request.RequestOptions
 import jp.wasabeef.glide.transformations.RoundedCornersTransformation
 import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
+import ml.docilealligator.infinityforreddit.activities.ModMailSingleConversationActivity.Companion.startModMailSingleConversationActivity
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper
 import ml.docilealligator.infinityforreddit.customviews.compose.AppTheme
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomCircularWavyProgressIndicator
@@ -178,6 +179,12 @@ class CreateModMailConversationActivity: BaseActivity() {
                             show()
                         }
                         viewModel.clearCreationError()
+                    }
+                }
+
+                LaunchedEffect(createdConversation) {
+                    createdConversation?.id?.let {
+                        startModMailSingleConversationActivity(this@CreateModMailConversationActivity, it)
                     }
                 }
 

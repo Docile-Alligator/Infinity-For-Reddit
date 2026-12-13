@@ -304,7 +304,7 @@ public class LinkResolverActivity extends AppCompatActivity {
                                 });
                             } else if (segments.size() == 3 && segments.get(0).equals("mail") && segments.get(1).equals("perma")) {
                                 String modMailId = segments.get(2);
-                                ModMailSingleConversationActivity.Companion.start(this, modMailId);
+                                ModMailSingleConversationActivity.Companion.startModMailSingleConversationActivity(this, modMailId);
                             } else {
                                 deepLinkError(uri);
                             }

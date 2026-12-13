@@ -12,7 +12,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -94,7 +93,7 @@ class ModMailSingleConversationActivity : BaseActivity() {
         private const val EXTRA_MOD_MAIL_ID = "EMMI"
         private const val EXTRA_NEW_ACCOUNT_NAME = "ENAN"
 
-        fun start(context: Context, modMailId: String) {
+        fun startModMailSingleConversationActivity(context: Context, modMailId: String) {
             context.startActivity(
                 Intent(context, ModMailSingleConversationActivity::class.java).apply {
                     putExtra(EXTRA_MOD_MAIL_ID, modMailId)
