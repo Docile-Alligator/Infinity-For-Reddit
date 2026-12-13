@@ -72,7 +72,9 @@ import ml.docilealligator.infinityforreddit.customviews.compose.ToolbarIcon
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
 import ml.docilealligator.infinityforreddit.events.SwitchAccountEvent
 import ml.docilealligator.infinityforreddit.extensions.pxToDp
+import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
 import ml.docilealligator.infinityforreddit.repositories.CreateModMailConversationRepository
+import ml.docilealligator.infinityforreddit.state.ActionState
 import ml.docilealligator.infinityforreddit.thing.SelectThingReturnKey
 import ml.docilealligator.infinityforreddit.viewmodels.ConversationType
 import ml.docilealligator.infinityforreddit.viewmodels.CreateModMailConversationViewModel
@@ -125,7 +127,7 @@ class CreateModMailConversationActivity: BaseActivity() {
         }
 
         viewModel = ViewModelProvider.create(this, CreateModMailConversationViewModel.Factory(
-            application, mRedditDataRoomDatabase, mOauthRetrofit, accessToken!!,
+            mRedditDataRoomDatabase, mOauthRetrofit, accessToken!!,
             CreateModMailConversationRepository(mOauthRetrofit, accessToken!!)))[CreateModMailConversationViewModel::class]
 
         val windowInsetsController = WindowInsetsControllerCompat(window, window.decorView)
@@ -143,8 +145,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                 val conversationType by viewModel.conversationType.collectAsStateWithLifecycle()
                 val isStateSpinnerShownState = remember { mutableStateOf(false) }
                 var showSelectModeratedSubredditSheet by remember { mutableStateOf(false) }
-                val createdConversation by viewModel.createdConversation.collectAsStateWithLifecycle()
-                val creationError by viewModel.creationError.collectAsStateWithLifecycle()
+                val creationState by viewModel.creationState.collectAsStateWithLifecycle()
                 var toast: Toast? by remember { mutableStateOf(null) }
 
                 var fromTextWidth by remember { mutableStateOf(0) }
@@ -172,19 +173,26 @@ class CreateModMailConversationActivity: BaseActivity() {
                     }
                 }
 
-                LaunchedEffect(creationError) {
-                    creationError?.let {
+                LaunchedEffect(creationState) {
+                    if (creationState is ActionState.Success<Conversation>) {
+                        (creationState as ActionState.Success<Conversation>).data.id?.let {
+                            startModMailSingleConversationActivity(
+                                this@CreateModMailConversationActivity,
+                                it
+                            )
+                        }
+                    } else if (creationState is ActionState.Error) {
                         toast?.cancel()
-                        toast = Toast.makeText(this@CreateModMailConversationActivity, it, Toast.LENGTH_SHORT).apply {
+                        toast = Toast.makeText(
+                            this@CreateModMailConversationActivity,
+                            (creationState as ActionState.Error).error.getFullErrorMessage(
+                                this@CreateModMailConversationActivity,
+                                R.string.create_mod_mail_conversation_failed_with_reason
+                            ),
+                            Toast.LENGTH_SHORT
+                        ).apply {
                             show()
                         }
-                        viewModel.clearCreationError()
-                    }
-                }
-
-                LaunchedEffect(createdConversation) {
-                    createdConversation?.id?.let {
-                        startModMailSingleConversationActivity(this@CreateModMailConversationActivity, it)
                     }
                 }
 

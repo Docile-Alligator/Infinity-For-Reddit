@@ -1856,4 +1856,5 @@
     <string name="moderated_subreddits">Moderated Subreddits</string>
     <string name="from">From</string>
     <string name="to">To</string>
+    <string name="create_mod_mail_conversation_failed_with_reason">Failed to create the mod mail conversation. Reason: </string>
 </resources>

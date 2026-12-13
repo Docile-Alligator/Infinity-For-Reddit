@@ -23,7 +23,6 @@ import java.io.IOException
 interface CopyMultiRedditActivityRepository {
     suspend fun fetchMultiRedditInfo(multipath: String): MultiReddit?
     suspend fun copyMultiReddit(multipath: String, name: String, description: String, subreddits: List<ExpandedSubredditInMultiReddit>): APIResult<MultiReddit?>
-    //suspend fun copyMultiRedditAnonymous(multipath: String, name: String, description: String, subreddits: List<ExpandedSubredditInMultiReddit>): APIResult<MultiReddit?>
 }
 
 class CopyMultiRedditActivityRepositoryImpl(
@@ -73,13 +72,13 @@ class CopyMultiRedditActivityRepositoryImpl(
             try {
                 val errorMessage = JSONObject(e.response()?.errorBody()?.string() ?: "").getString(JSONUtils.EXPLANATION_KEY)
                 return APIResult.Error(APIError.Message(errorMessage))
-            } catch(ignore: JSONException) {
-                return APIResult.Error(APIError.MessageRes(R.string.copy_multi_reddit_failed))
+            } catch(_: JSONException) {
+                return APIResult.Error(APIError.MessageRes(R.string.unknown_error))
             }
         }
     }
 
-    suspend fun copyMultiRedditAnonymous(name: String, description: String, subreddits: List<ExpandedSubredditInMultiReddit>): APIResult<MultiReddit?> {
+    private suspend fun copyMultiRedditAnonymous(name: String, description: String, subreddits: List<ExpandedSubredditInMultiReddit>): APIResult<MultiReddit?> {
         if (!redditDataRoomDatabase.accountDaoKt().isAnonymousAccountInserted()) {
             redditDataRoomDatabase.accountDaoKt().insert(Account.getAnonymousAccount())
         }

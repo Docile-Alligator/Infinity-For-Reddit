@@ -29,7 +29,7 @@ class CopyMultiRedditActivityViewModel(
     private val _multiRedditState = MutableStateFlow<DataLoadState<MultiReddit>>(DataLoadState.Loading)
     val multiRedditState: StateFlow<DataLoadState<MultiReddit>> = _multiRedditState.asStateFlow()
 
-    private val  _copyMultiRedditState = MutableStateFlow<ActionState<MultiReddit?>>(ActionState.Idle)
+    private val _copyMultiRedditState = MutableStateFlow<ActionState<MultiReddit?>>(ActionState.Idle)
     val copyMultiRedditState: StateFlow<ActionState<MultiReddit?>> = _copyMultiRedditState.asStateFlow()
 
     fun setName(name: String) {
@@ -71,8 +71,7 @@ class CopyMultiRedditActivityViewModel(
                     _copyMultiRedditState.value = ActionState.Success(result.data)
                 }
                 is APIResult.Error -> {
-                    val error =result.error
-                    when (error) {
+                    when (val error = result.error) {
                         is APIError.Message -> _copyMultiRedditState.value = ActionState.Error(
                             AppError.Message(error.message)
                         )
@@ -80,7 +79,7 @@ class CopyMultiRedditActivityViewModel(
                             AppError.MessageRes(error.resId)
                         )
                         is APIError.ResponseCode -> ActionState.Error(
-                            AppError.Message(error.code.toString())
+                            AppError.ResponseCode(error.code)
                         )
                     }
                 }

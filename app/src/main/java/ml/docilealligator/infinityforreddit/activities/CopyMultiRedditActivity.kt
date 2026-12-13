@@ -150,10 +150,7 @@ class CopyMultiRedditActivity : BaseActivity() {
                         is ActionState.Error -> {
                             val error = (copyMultiRedditState as ActionState.Error).error
                             scope.launch {
-                                when (error) {
-                                    is AppError.Message -> snackbarHostState.showSnackbar(error.message)
-                                    is AppError.MessageRes -> snackbarHostState.showSnackbar(context.getString(error.resId))
-                                }
+                                snackbarHostState.showSnackbar(error.getFullErrorMessage(context, R.string.copy_multi_reddit_failed))
                             }
                         }
                         is ActionState.Idle -> {
