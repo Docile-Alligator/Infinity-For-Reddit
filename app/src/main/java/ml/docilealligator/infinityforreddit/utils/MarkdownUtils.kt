@@ -24,7 +24,7 @@ fun bindEditTextWithItemClickListener(
 ): TextFieldValue {
     when (item) {
         MarkdownBottomBarRecyclerViewAdapter.BOLD -> {
-            val range = textFieldValue.getValidSelectionRange()
+            /*val range = textFieldValue.getValidSelectionRange()
             return if (range.last != range.first) {
                 val currentSelection = textFieldValue.text.subSequence(range.first, range.last).toString()
                 textFieldValue.copy(
@@ -42,11 +42,12 @@ fun bindEditTextWithItemClickListener(
                     ),
                     selection = TextRange(range.first + "**".length)
                 )
-            }
+            }*/
+            return wrapWithMarkdown(activity, textFieldValue, "**")
         }
 
-        /*MarkdownBottomBarRecyclerViewAdapter.ITALIC -> {
-            val start = Math.max(textFieldValue.getSelectionStart(), 0)
+        MarkdownBottomBarRecyclerViewAdapter.ITALIC -> {
+            /*val start = Math.max(textFieldValue.getSelectionStart(), 0)
             val end = Math.max(textFieldValue.getSelectionEnd(), 0)
             if (end != start) {
                 val currentSelection = textFieldValue.text.subSequence(start, end).toString()
@@ -60,10 +61,11 @@ fun bindEditTextWithItemClickListener(
                     "**", 0, "**".length
                 )
                 textFieldValue.setSelection(start + "*".length)
-            }
+            }*/
+            return wrapWithMarkdown(activity, textFieldValue, "*")
         }
 
-        MarkdownBottomBarRecyclerViewAdapter.LINK -> {
+        /*MarkdownBottomBarRecyclerViewAdapter.LINK -> {
             val dialogView: View =
                 activity.getLayoutInflater().inflate(R.layout.dialog_insert_link, null)
             val textEditText =
@@ -273,4 +275,30 @@ fun bindEditTextWithItemClickListener(
     }
 
     return textFieldValue
+}
+
+private fun wrapWithMarkdown(
+    activity: Activity,
+    textFieldValue: TextFieldValue,
+    syntax: String
+): TextFieldValue {
+    val range = textFieldValue.getValidSelectionRange()
+    return if (range.last != range.first) {
+        val currentSelection = textFieldValue.text.subSequence(range.first, range.last).toString()
+        textFieldValue.copy(
+            text = textFieldValue.text.replaceRange(
+                range.first,
+                range.last,
+                "$syntax$currentSelection$syntax"
+            ),
+            selection = TextRange(range.last + syntax.length * 2)
+        )
+    } else {
+        textFieldValue.copy(
+            text = textFieldValue.text.replaceRange(
+                range.first, range.last, "$syntax$syntax"
+            ),
+            selection = TextRange(range.first + syntax.length)
+        )
+    }
 }
