@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -74,6 +75,7 @@ import ml.docilealligator.infinityforreddit.customviews.compose.CustomPositiveTe
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomScaffold
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomSpinner
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextField
+import ml.docilealligator.infinityforreddit.customviews.compose.defaultTextFieldShape
 import ml.docilealligator.infinityforreddit.customviews.compose.LocalTypography
 import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryText
 import ml.docilealligator.infinityforreddit.customviews.compose.SecondaryText
@@ -145,11 +147,13 @@ class CreateModMailConversationActivity: BaseActivity() {
 
         setContent {
             AppTheme(customThemeWrapper.themeType, mSharedPreferences) {
-                val scrollBehavior = enterAlwaysScrollBehavior()
-
                 val subreddit by viewModel.subreddit.collectAsStateWithLifecycle()
                 val conversationTo by viewModel.conversationTo.collectAsStateWithLifecycle()
                 val subject by viewModel.subject.collectAsStateWithLifecycle()
+                //val bodyState = rememberTextFieldState()
+                var bodyTextFieldValue by remember {
+                    mutableStateOf(TextFieldValue(""))
+                }
                 val body by viewModel.body.collectAsStateWithLifecycle()
                 val isAuthorHidden by viewModel.isAuthorHidden.collectAsStateWithLifecycle()
                 val conversationType by viewModel.conversationType.collectAsStateWithLifecycle()
@@ -171,6 +175,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                             }
 
                             override fun onUploadImage() {
+
                             }
                         })
                 }
@@ -251,7 +256,6 @@ class CreateModMailConversationActivity: BaseActivity() {
                 CustomScaffold(
                     titleStringResId = R.string.create_mod_mail_conversation_activity_label,
                     isImmersiveInterfaceEnabled = isImmersiveInterfaceEnabled,
-                    scrollBehavior = scrollBehavior,
                     windowInsetsController = windowInsetsController,
                     snackbarHost = {
                         SnackbarHost(hostState = snackbarHostState)
@@ -340,7 +344,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                                                         .padding(end = 16.dp),
                                                     value = conversationTo,
                                                     placeholder = stringResource(R.string.recipient),
-                                                    shape = RoundedCornerShape(16.dp)
+                                                    shape = defaultTextFieldShape()
                                                 ) {
                                                     viewModel.setConversationTo(it)
                                                 }
@@ -450,7 +454,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                                     .padding(horizontal = 16.dp),
                                 value = subject,
                                 placeholder = stringResource(R.string.subject),
-                                shape = RoundedCornerShape(16.dp),
+                                shape = defaultTextFieldShape(),
                                 maxChar = 100
                             ) {
                                 viewModel.setSubject(it)
@@ -461,12 +465,12 @@ class CreateModMailConversationActivity: BaseActivity() {
                                     .fillMaxWidth()
                                     .padding(bottom = 16.dp)
                                     .padding(horizontal = 16.dp),
-                                value = body,
+                                value = bodyTextFieldValue,
                                 placeholder = stringResource(R.string.content),
-                                minLines = 10,
-                                shape = RoundedCornerShape(16.dp)
+                                shape = defaultTextFieldShape()
                             ) {
-                                viewModel.setBody(it)
+                                bodyTextFieldValue = it
+                                viewModel.setBody(it.text)
                             }
                         }
 
