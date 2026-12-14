@@ -30,6 +30,7 @@ fun CustomScaffold(
             ThemedTopAppBar(
                 titleStringResId = titleStringResId,
                 isImmersiveInterfaceEnabled = isImmersiveInterfaceEnabled,
+                scrollBehavior = scrollBehavior,
                 windowInsetsController = windowInsetsController,
                 actions = actions
             ) {
