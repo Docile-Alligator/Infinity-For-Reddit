@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -151,10 +152,9 @@ class CreateModMailConversationActivity: BaseActivity() {
                 val subreddit by viewModel.subreddit.collectAsStateWithLifecycle()
                 val conversationTo by viewModel.conversationTo.collectAsStateWithLifecycle()
                 val subject by viewModel.subject.collectAsStateWithLifecycle()
-                var bodyTextFieldValue by remember {
+                var bodyTextFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
                     mutableStateOf(TextFieldValue(""))
                 }
-                val body by viewModel.body.collectAsStateWithLifecycle()
                 val isAuthorHidden by viewModel.isAuthorHidden.collectAsStateWithLifecycle()
                 val conversationType by viewModel.conversationType.collectAsStateWithLifecycle()
                 val isStateSpinnerShownState = remember { mutableStateOf(false) }

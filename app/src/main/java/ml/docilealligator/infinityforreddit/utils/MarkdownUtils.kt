@@ -6,6 +6,7 @@ import android.view.View
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputEditText
 import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.adapters.MarkdownBottomBarRecyclerViewAdapter
@@ -36,8 +37,7 @@ fun bindEditTextWithItemClickListener(
 
             val range = textFieldValue.getValidSelectionRange()
             if (range.last != range.first) {
-                val currentSelection: String =
-                    textFieldValue.text.subSequence(range.first, range.last).toString()
+                val currentSelection = textFieldValue.text.substring(range.first, range.last)
                 textEditText.setText(currentSelection)
             }
 
@@ -52,14 +52,16 @@ fun bindEditTextWithItemClickListener(
                     if (text.isEmpty()) {
                         text = link
                     }
-                    onResult(textFieldValue.copy(
-                        text = textFieldValue.text.replaceRange(
-                            range.first,
-                            range.last,
-                            "[$text]($link)"
-                        ),
-                        selection = TextRange(range.first + "[$text]($link)".length)
-                    ))
+                    onResult(
+                        textFieldValue.copy(
+                            text = textFieldValue.text.replaceRange(
+                                range.first,
+                                range.last,
+                                "[$text]($link)"
+                            ),
+                            selection = TextRange(range.first + "[$text]($link)".length)
+                        )
+                    )
                 }
                 .setNegativeButton(R.string.cancel, null)
                 .show()
@@ -73,47 +75,53 @@ fun bindEditTextWithItemClickListener(
             onResult(wrapWithMarkdown(textFieldValue, "^(", ")"))
         }
 
-        /*MarkdownBottomBarRecyclerViewAdapter.HEADER -> {
+        MarkdownBottomBarRecyclerViewAdapter.HEADER -> {
             val dialogView: View =
-                activity.getLayoutInflater().inflate(R.layout.dialog_select_header, null)
-            val seekBar = dialogView.findViewById<Slider?>(R.id.seek_bar_dialog_select_header)
+                activity.layoutInflater.inflate(R.layout.dialog_select_header, null)
+            val seekBar: Slider = dialogView.findViewById(R.id.seek_bar_dialog_select_header)
             MaterialAlertDialogBuilder(activity, R.style.MaterialAlertDialogTheme)
                 .setTitle(R.string.select_header_size)
                 .setView(dialogView)
                 .setPositiveButton(
-                    R.string.ok,
-                    DialogInterface.OnClickListener { editTextDialogInterface: DialogInterface?, i1: Int ->
-                        val start = Math.max(textFieldValue.getSelectionStart(), 0)
-                        val end = Math.max(textFieldValue.getSelectionEnd(), 0)
-                        val hashTags: String?
-                        when (seekBar.getValue().toInt()) {
-                            1 -> hashTags = "# "
-                            2 -> hashTags = "## "
-                            3 -> hashTags = "### "
-                            4 -> hashTags = "#### "
-                            5 -> hashTags = "##### "
-                            else -> hashTags = "###### "
-                        }
-                        if (end != start) {
-                            val currentSelection =
-                                textFieldValue.text.subSequence(start, end).toString()
-                            textFieldValue.text.replace(
-                                min(start, end),
-                                max(start, end),
-                                hashTags + currentSelection,
-                                0,
-                                hashTags.length + currentSelection.length
+                    R.string.ok
+                ) { _: DialogInterface?, _: Int ->
+                    val range = textFieldValue.getValidSelectionRange()
+                    val hashTags = when (seekBar.value.toInt()) {
+                        1 -> "# "
+                        2 -> "## "
+                        3 -> "### "
+                        4 -> "#### "
+                        5 -> "##### "
+                        else -> "###### "
+                    }
+                    if (range.last != range.first) {
+                        val currentSelection = textFieldValue.text.substring(range.first, range.last)
+                        onResult(
+                            textFieldValue.copy(
+                                text = textFieldValue.text.replaceRange(
+                                    range.first,
+                                    range.last,
+                                    hashTags + currentSelection
+                                ),
+                                selection = TextRange(range.first + "$hashTags$currentSelection".length)
                             )
-                        } else {
-                            textFieldValue.text.replace(
-                                start, end,
-                                hashTags, 0, hashTags.length
+                        )
+                    } else {
+                        onResult(
+                            textFieldValue.copy(
+                                text = textFieldValue.text.replaceRange(
+                                    range.first,
+                                    range.last,
+                                    hashTags
+                                ),
+                                selection = TextRange(range.first + hashTags.length)
                             )
-                        }
-                    })
+                        )
+                    }
+                }
                 .setNegativeButton(R.string.cancel, null)
                 .show()
-        }*/
+        }
 
         MarkdownBottomBarRecyclerViewAdapter.ORDERED_LIST -> {
             onResult(wrapWithMarkdown(textFieldValue, "1. ", ""))
