@@ -88,6 +88,7 @@ import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
 import ml.docilealligator.infinityforreddit.repositories.CreateModMailConversationRepository
 import ml.docilealligator.infinityforreddit.state.ActionState
 import ml.docilealligator.infinityforreddit.thing.SelectThingReturnKey
+import ml.docilealligator.infinityforreddit.utils.bindEditTextWithItemClickListener
 import ml.docilealligator.infinityforreddit.viewmodels.ConversationType
 import ml.docilealligator.infinityforreddit.viewmodels.CreateModMailConversationViewModel
 import org.greenrobot.eventbus.EventBus
@@ -150,7 +151,6 @@ class CreateModMailConversationActivity: BaseActivity() {
                 val subreddit by viewModel.subreddit.collectAsStateWithLifecycle()
                 val conversationTo by viewModel.conversationTo.collectAsStateWithLifecycle()
                 val subject by viewModel.subject.collectAsStateWithLifecycle()
-                //val bodyState = rememberTextFieldState()
                 var bodyTextFieldValue by remember {
                     mutableStateOf(TextFieldValue(""))
                 }
@@ -171,7 +171,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                         mCustomThemeWrapper,
                         object : MarkdownBottomBarRecyclerViewAdapter.ItemClickListener {
                             override fun onClick(item: Int) {
-
+                                bodyTextFieldValue = bindEditTextWithItemClickListener(this@CreateModMailConversationActivity, bodyTextFieldValue, item)
                             }
 
                             override fun onUploadImage() {
@@ -471,6 +471,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                             ) {
                                 bodyTextFieldValue = it
                                 viewModel.setBody(it.text)
+                                it.selection
                             }
                         }
 
