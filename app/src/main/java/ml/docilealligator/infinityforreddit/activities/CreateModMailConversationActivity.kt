@@ -267,7 +267,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                                     this@CreateModMailConversationActivity,
                                     FullMarkdownActivity::class.java
                                 ).apply {
-                                    putExtra(FullMarkdownActivity.EXTRA_MARKDOWN, body)
+                                    putExtra(FullMarkdownActivity.EXTRA_MARKDOWN, bodyTextFieldValue.text)
                                     putExtra(FullMarkdownActivity.EXTRA_SUBMIT, true)
                                 })
                         }) {
