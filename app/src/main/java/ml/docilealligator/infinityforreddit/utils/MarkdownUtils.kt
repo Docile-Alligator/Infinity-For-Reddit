@@ -1,38 +1,43 @@
 package ml.docilealligator.infinityforreddit.utils
 
 import android.app.Activity
+import android.content.DialogInterface
+import android.view.View
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.TextInputEditText
+import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.adapters.MarkdownBottomBarRecyclerViewAdapter
 import ml.docilealligator.infinityforreddit.extensions.getValidSelectionRange
 
 fun bindEditTextWithItemClickListener(
     activity: Activity,
     textFieldValue: TextFieldValue,
-    item: Int
-): TextFieldValue {
+    item: Int,
+    onResult: (TextFieldValue) -> Unit
+) {
     when (item) {
         MarkdownBottomBarRecyclerViewAdapter.BOLD -> {
-            return wrapWithMarkdown(textFieldValue, "**")
+            onResult(wrapWithMarkdown(textFieldValue, "**"))
         }
 
         MarkdownBottomBarRecyclerViewAdapter.ITALIC -> {
-            return wrapWithMarkdown(textFieldValue, "*")
+            onResult(wrapWithMarkdown(textFieldValue, "*"))
         }
 
-        /*MarkdownBottomBarRecyclerViewAdapter.LINK -> {
+        MarkdownBottomBarRecyclerViewAdapter.LINK -> {
             val dialogView: View =
-                activity.getLayoutInflater().inflate(R.layout.dialog_insert_link, null)
-            val textEditText =
-                dialogView.findViewById<TextInputEditText?>(R.id.edit_text_insert_link_dialog)
-            val linkEditText =
-                dialogView.findViewById<TextInputEditText?>(R.id.edit_link_insert_link_dialog)
+                activity.layoutInflater.inflate(R.layout.dialog_insert_link, null)
+            val textEditText: TextInputEditText =
+                dialogView.findViewById(R.id.edit_text_insert_link_dialog)
+            val linkEditText: TextInputEditText =
+                dialogView.findViewById(R.id.edit_link_insert_link_dialog)
 
-            val start = Math.max(textFieldValue.getSelectionStart(), 0)
-            val end = Math.max(textFieldValue.getSelectionEnd(), 0)
-            if (end != start) {
-                val currentSelection: String? =
-                    textFieldValue.text.subSequence(start, end).toString()
+            val range = textFieldValue.getValidSelectionRange()
+            if (range.last != range.first) {
+                val currentSelection: String =
+                    textFieldValue.text.subSequence(range.first, range.last).toString()
                 textEditText.setText(currentSelection)
             }
 
@@ -40,31 +45,32 @@ fun bindEditTextWithItemClickListener(
                 .setTitle(R.string.insert_link)
                 .setView(dialogView)
                 .setPositiveButton(
-                    R.string.ok,
-                    DialogInterface.OnClickListener { editTextDialogInterface: DialogInterface?, i1: Int ->
-                        var text = textEditText.text.toString()
-                        val link = linkEditText.text.toString()
-                        if (text == "") {
-                            text = link
-                        }
-                        textFieldValue.text.replace(
-                            min(start, end),
-                            max(start, end),
-                            "[" + text + "](" + link + ")",
-                            0,
-                            "[]()".length + text.length + link.length
-                        )
-                    })
+                    R.string.ok
+                ) { _: DialogInterface?, _: Int ->
+                    var text = textEditText.text.toString()
+                    val link = linkEditText.text.toString()
+                    if (text.isEmpty()) {
+                        text = link
+                    }
+                    onResult(textFieldValue.copy(
+                        text = textFieldValue.text.replaceRange(
+                            range.first,
+                            range.last,
+                            "[$text]($link)"
+                        ),
+                        selection = TextRange(range.first + "[$text]($link)".length)
+                    ))
+                }
                 .setNegativeButton(R.string.cancel, null)
                 .show()
-        }*/
+        }
 
         MarkdownBottomBarRecyclerViewAdapter.STRIKE_THROUGH -> {
-            return wrapWithMarkdown(textFieldValue, "~~")
+            onResult(wrapWithMarkdown(textFieldValue, "~~"))
         }
 
         MarkdownBottomBarRecyclerViewAdapter.SUPERSCRIPT -> {
-            return wrapWithMarkdown(textFieldValue, "^(", ")")
+            onResult(wrapWithMarkdown(textFieldValue, "^(", ")"))
         }
 
         /*MarkdownBottomBarRecyclerViewAdapter.HEADER -> {
@@ -110,27 +116,25 @@ fun bindEditTextWithItemClickListener(
         }*/
 
         MarkdownBottomBarRecyclerViewAdapter.ORDERED_LIST -> {
-            return wrapWithMarkdown(textFieldValue, "1. ", "")
+            onResult(wrapWithMarkdown(textFieldValue, "1. ", ""))
         }
 
         MarkdownBottomBarRecyclerViewAdapter.UNORDERED_LIST -> {
-            return wrapWithMarkdown(textFieldValue, "*. ", "")
+            onResult(wrapWithMarkdown(textFieldValue, "*. ", ""))
         }
 
         MarkdownBottomBarRecyclerViewAdapter.SPOILER -> {
-            return wrapWithMarkdown(textFieldValue, ">!", "!<")
+            onResult(wrapWithMarkdown(textFieldValue, ">!", "!<"))
         }
 
         MarkdownBottomBarRecyclerViewAdapter.QUOTE -> {
-            return wrapWithMarkdown(textFieldValue, "> ", "\n\n")
+            onResult(wrapWithMarkdown(textFieldValue, "> ", "\n\n"))
         }
 
         MarkdownBottomBarRecyclerViewAdapter.CODE_BLOCK -> {
-            return wrapWithMarkdown(textFieldValue, "```\n", "\n```\n")
+            onResult(wrapWithMarkdown(textFieldValue, "```\n", "\n```\n"))
         }
     }
-
-    return textFieldValue
 }
 
 private fun wrapWithMarkdown(

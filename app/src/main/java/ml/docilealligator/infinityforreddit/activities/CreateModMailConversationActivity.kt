@@ -171,7 +171,9 @@ class CreateModMailConversationActivity: BaseActivity() {
                         mCustomThemeWrapper,
                         object : MarkdownBottomBarRecyclerViewAdapter.ItemClickListener {
                             override fun onClick(item: Int) {
-                                bodyTextFieldValue = bindEditTextWithItemClickListener(this@CreateModMailConversationActivity, bodyTextFieldValue, item)
+                                bindEditTextWithItemClickListener(this@CreateModMailConversationActivity, bodyTextFieldValue, item) {
+                                    bodyTextFieldValue = it
+                                }
                             }
 
                             override fun onUploadImage() {
