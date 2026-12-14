@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -165,6 +166,7 @@ class CreateModMailConversationActivity: BaseActivity() {
 
                 var fromTextWidth by remember { mutableIntStateOf(0) }
                 var conversationToSpinnerHeight by remember { mutableIntStateOf(0) }
+                var markdownToolbarHeight by remember { mutableIntStateOf(0) }
 
                 val adapter = remember {
                     MarkdownBottomBarRecyclerViewAdapter(
@@ -290,13 +292,15 @@ class CreateModMailConversationActivity: BaseActivity() {
                     },
                     triggerBackPress = this::triggerBackPress
                 ) { innerPadding ->
-                    Column(
+                    Box(
                         modifier = Modifier
-                            .padding(innerPadding)
+                            .padding(innerPadding),
+                        contentAlignment = Alignment.BottomStart
                     ) {
                         Column(
                             modifier = Modifier
-                                .weight(1f)
+                                .padding(bottom = markdownToolbarHeight.pxToDp())
+                                .fillMaxHeight()
                                 .verticalScroll(rememberScrollState())
                         ) {
                             Row {
@@ -469,6 +473,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                                     .padding(horizontal = 16.dp),
                                 value = bodyTextFieldValue,
                                 placeholder = stringResource(R.string.content),
+                                minLines = 10,
                                 shape = defaultTextFieldShape()
                             ) {
                                 bodyTextFieldValue = it
@@ -480,7 +485,10 @@ class CreateModMailConversationActivity: BaseActivity() {
                         AndroidView(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 8.dp),
+                                .padding(horizontal = 8.dp)
+                                .onGloballyPositioned {
+                                    markdownToolbarHeight = it.size.height
+                                },
                             factory = { context ->
                                 // Creates view
                                 RecyclerView(context).apply {
