@@ -46,7 +46,7 @@ fun CustomTextField(
     maxLines: Int = Int.MAX_VALUE,
     minLines: Int = 1,
     trailingIcon: (@Composable () -> Unit)? = null,
-    shape: Shape = OutlinedTextFieldDefaults.shape,
+    shape: Shape = defaultTextFieldShape(),
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     supportingText: @Composable (() -> Unit)? = null,
 ) {
@@ -139,7 +139,7 @@ fun CustomTextField(
     maxLines: Int = Int.MAX_VALUE,
     minLines: Int = 1,
     trailingIcon: (@Composable () -> Unit)? = null,
-    shape: Shape = OutlinedTextFieldDefaults.shape,
+    shape: Shape = defaultTextFieldShape(),
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     maxChar: Int? = null,
     supportingText: @Composable (() -> Unit)? = null,
@@ -198,7 +198,6 @@ fun MaxCharTextFieldSupportingText(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EnhancedOutlinedTextField(
     value: TextFieldValue,
@@ -222,7 +221,7 @@ fun EnhancedOutlinedTextField(
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     minLines: Int = 1,
     interactionSource: MutableInteractionSource? = null,
-    shape: Shape = OutlinedTextFieldDefaults.shape,
+    shape: Shape = defaultTextFieldShape(),
     colors: TextFieldColors = OutlinedTextFieldDefaults.colors(),
     onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
