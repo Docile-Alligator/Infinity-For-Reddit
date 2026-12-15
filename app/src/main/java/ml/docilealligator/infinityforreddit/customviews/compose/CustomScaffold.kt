@@ -4,17 +4,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TopAppBarDefaults.enterAlwaysScrollBehavior
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.core.view.WindowInsetsControllerCompat
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomScaffold(
+    modifier: Modifier = Modifier,
     titleStringResId: Int,
     isImmersiveInterfaceEnabled: Boolean,
     scrollBehavior: TopAppBarScrollBehavior = enterAlwaysScrollBehavior(),
@@ -26,6 +26,7 @@ fun CustomScaffold(
     content: @Composable (innerPadding: PaddingValues) -> Unit
 ) {
     Scaffold(
+        modifier = modifier,
         topBar = {
             ThemedTopAppBar(
                 titleStringResId = titleStringResId,

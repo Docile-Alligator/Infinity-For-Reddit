@@ -1,29 +1,37 @@
 package ml.docilealligator.infinityforreddit.activities
 
+import android.R.attr.bottom
+import android.R.attr.right
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
@@ -31,7 +39,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBarDefaults.enterAlwaysScrollBehavior
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -43,13 +53,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,6 +75,8 @@ import com.bumptech.glide.integration.compose.GlideImage
 import com.bumptech.glide.integration.compose.placeholder
 import com.bumptech.glide.request.RequestOptions
 import jp.wasabeef.glide.transformations.RoundedCornersTransformation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
@@ -79,12 +96,14 @@ import ml.docilealligator.infinityforreddit.customviews.compose.CustomSpinner
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextField
 import ml.docilealligator.infinityforreddit.customviews.compose.defaultTextFieldShape
 import ml.docilealligator.infinityforreddit.customviews.compose.LocalTypography
+import ml.docilealligator.infinityforreddit.customviews.compose.ObserveKeyboardAnimationEnd
 import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryText
 import ml.docilealligator.infinityforreddit.customviews.compose.SecondaryText
 import ml.docilealligator.infinityforreddit.customviews.compose.SwitchRow
 import ml.docilealligator.infinityforreddit.customviews.compose.ToolbarIcon
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
 import ml.docilealligator.infinityforreddit.events.SwitchAccountEvent
+import ml.docilealligator.infinityforreddit.extensions.getSelectionStart
 import ml.docilealligator.infinityforreddit.extensions.pxToDp
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation
 import ml.docilealligator.infinityforreddit.repositories.CreateModMailConversationRepository
@@ -98,6 +117,7 @@ import org.greenrobot.eventbus.Subscribe
 import retrofit2.Retrofit
 import javax.inject.Inject
 import javax.inject.Named
+import kotlin.time.Duration.Companion.seconds
 
 class CreateModMailConversationActivity: BaseActivity() {
     @Inject
@@ -154,7 +174,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                 val conversationTo by viewModel.conversationTo.collectAsStateWithLifecycle()
                 val subject by viewModel.subject.collectAsStateWithLifecycle()
                 var bodyTextFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-                    mutableStateOf(TextFieldValue(""))
+                    mutableStateOf(TextFieldValue())
                 }
                 val isAuthorHidden by viewModel.isAuthorHidden.collectAsStateWithLifecycle()
                 val conversationType by viewModel.conversationType.collectAsStateWithLifecycle()
@@ -183,6 +203,14 @@ class CreateModMailConversationActivity: BaseActivity() {
                             }
                         })
                 }
+
+                val bodyBringIntoViewRequester = remember { BringIntoViewRequester() }
+                var bodyTextLayoutResult by remember {
+                    mutableStateOf<TextLayoutResult?>(null)
+                }
+                var isBodyTextFieldFocused by remember { mutableStateOf(false) }
+                val density = LocalDensity.current
+                var keyboardIsVisible by remember { mutableStateOf(false) }
 
                 val scope = rememberCoroutineScope()
 
@@ -239,6 +267,27 @@ class CreateModMailConversationActivity: BaseActivity() {
                     }
                 }
 
+                fun scrollToBodyTextField() {
+                    bodyTextLayoutResult?.let {
+                        val cursorRect = it.getCursorRect(bodyTextFieldValue.getSelectionStart()) // Get Text Field cursor position
+                        val expandedRect = Rect(
+                            left = cursorRect.left,
+                            top = cursorRect.top,
+                            right = cursorRect.right,
+                            bottom = cursorRect.bottom + with (density) { 24.dp.toPx() }
+                        )
+                        scope.launch {
+                            bodyBringIntoViewRequester.bringIntoView(expandedRect) // Scroll to Text Field cursor position by typing
+                        }
+                    }
+                }
+
+                LaunchedEffect(bodyTextFieldValue.selection, isBodyTextFieldFocused, keyboardIsVisible) {
+                    if (isBodyTextFieldFocused && keyboardIsVisible) {
+                        scrollToBodyTextField()
+                    }
+                }
+
                 LaunchedEffect(creationState) {
                     if (creationState is ActionState.Success<Conversation>) {
                         (creationState as ActionState.Success<Conversation>).data.id?.let {
@@ -257,7 +306,12 @@ class CreateModMailConversationActivity: BaseActivity() {
                     }
                 }
 
+                ObserveKeyboardAnimationEnd { isVisible ->
+                    keyboardIsVisible = isVisible
+                }
+
                 CustomScaffold(
+                    modifier = Modifier.imePadding(),
                     titleStringResId = R.string.create_mod_mail_conversation_activity_label,
                     isImmersiveInterfaceEnabled = isImmersiveInterfaceEnabled,
                     windowInsetsController = windowInsetsController,
@@ -294,13 +348,13 @@ class CreateModMailConversationActivity: BaseActivity() {
                 ) { innerPadding ->
                     Box(
                         modifier = Modifier
-                            .padding(innerPadding),
-                        contentAlignment = Alignment.BottomStart
+                            .fillMaxSize()
+                            .padding(innerPadding)
                     ) {
                         Column(
                             modifier = Modifier
                                 .padding(bottom = markdownToolbarHeight.pxToDp())
-                                .fillMaxHeight()
+                                .align(Alignment.TopStart)
                                 .verticalScroll(rememberScrollState())
                         ) {
                             Row {
@@ -469,16 +523,23 @@ class CreateModMailConversationActivity: BaseActivity() {
                             CustomTextField(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .bringIntoViewRequester(bodyBringIntoViewRequester)
                                     .padding(bottom = 16.dp)
-                                    .padding(horizontal = 16.dp),
+                                    .padding(horizontal = 16.dp)
+                                    .onFocusChanged {
+                                        isBodyTextFieldFocused = it.isFocused
+                                    },
                                 value = bodyTextFieldValue,
                                 placeholder = stringResource(R.string.content),
                                 minLines = 10,
-                                shape = defaultTextFieldShape()
+                                shape = defaultTextFieldShape(),
+                                onTextLayout = {
+                                    bodyTextLayoutResult = it
+                                    scrollToBodyTextField()
+                                }
                             ) {
                                 bodyTextFieldValue = it
                                 viewModel.setBody(it.text)
-                                it.selection
                             }
                         }
 
@@ -486,6 +547,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 8.dp)
+                                .align(Alignment.BottomStart)
                                 .onGloballyPositioned {
                                     markdownToolbarHeight = it.size.height
                                 },
@@ -642,3 +704,49 @@ class CreateModMailConversationActivity: BaseActivity() {
         }
     }
 }
+
+/*
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun ScrollOnCursorClick(
+    textFieldValue: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val coroutineScope = rememberCoroutineScope()
+    var lastLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
+
+    fun scrollToSelectionStart(value: TextFieldValue, layout: TextLayoutResult?) {
+        val currentLayout = layout ?: return
+        val maxIndex = currentLayout.layoutInput.text.length
+        val offset = value.selection.start.coerceIn(0, maxIndex)
+        val rect = currentLayout.getCursorRect(offset)
+
+        coroutineScope.launch {
+            bringIntoViewRequester.bringIntoView(rect)
+        }
+    }
+
+    TextField(
+        value = textFieldValue,
+        onValueChange = { newValue ->
+            val selectionChanged = newValue.selection.start != textFieldValue.selection.start
+            onValueChange(newValue)
+            if (selectionChanged || newValue.text != textFieldValue.text) {
+                scrollToSelectionStart(newValue, lastLayoutResult)
+            }
+        },
+        onTextLayout = { layoutResult ->
+            lastLayoutResult = layoutResult
+            scrollToSelectionStart(textFieldValue, layoutResult)
+        },
+        modifier = modifier
+            .bringIntoViewRequester(bringIntoViewRequester)
+            .onFocusChanged { focusState ->
+                if (focusState.isFocused) {
+                    scrollToSelectionStart(textFieldValue, lastLayoutResult)
+                }
+            }
+    )
+}*/
