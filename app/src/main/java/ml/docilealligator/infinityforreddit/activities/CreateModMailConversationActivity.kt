@@ -404,6 +404,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                                                         .padding(end = 16.dp),
                                                     value = conversationTo,
                                                     placeholder = stringResource(R.string.recipient),
+                                                    singleLine = true,
                                                     shape = defaultTextFieldShape()
                                                 ) {
                                                     viewModel.setConversationTo(it)
@@ -514,6 +515,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                                     .padding(horizontal = 16.dp),
                                 value = subject,
                                 placeholder = stringResource(R.string.subject),
+                                maxLines = 3,
                                 shape = defaultTextFieldShape(),
                                 maxChar = 100
                             ) {
