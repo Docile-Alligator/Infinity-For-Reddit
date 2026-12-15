@@ -942,6 +942,12 @@ public class PostFragment extends PostFragmentBase implements FragmentCommunicat
                     mPostFeedScrolledPositionSharedPreferences, null, username,
                     postType, sortType, postFilter, where, readPostsList, loader)
             ).get(PostViewModel.class);
+        } else if (postType == PostType.MULTIREDDIT) {
+            mPostViewModel = new ViewModelProvider(PostFragment.this, new PostViewModel.Factory(mExecutor,
+                    mRetrofit, mRedditDataRoomDatabase, null, mActivity.accountName, mSharedPreferences,
+                    mPostFeedScrolledPositionSharedPreferences, null, multiRedditPath,
+                    query, postType, sortType, postFilter, readPostsList, loader)
+            ).get(PostViewModel.class);
         } else {
             //Anonymous front page or multireddit
             mPostViewModel = new ViewModelProvider(PostFragment.this, new PostViewModel.Factory(mExecutor,

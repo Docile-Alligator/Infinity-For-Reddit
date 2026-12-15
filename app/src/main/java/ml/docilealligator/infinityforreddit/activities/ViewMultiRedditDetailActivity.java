@@ -93,6 +93,7 @@ public class ViewMultiRedditDetailActivity extends BaseActivity implements SortT
 
     public static final String EXTRA_MULTIREDDIT_DATA = "EMD";
     public static final String EXTRA_MULTIREDDIT_PATH = "EMP";
+    public static final String EXTRA_IS_ANONYMOUS_MULTIREDDIT = "EIAM";
 
     private static final String FRAGMENT_OUT_STATE_KEY = "FOSK";
 
@@ -501,7 +502,7 @@ public class ViewMultiRedditDetailActivity extends BaseActivity implements SortT
         mFragment = new PostFragment();
         Bundle bundle = new Bundle();
         bundle.putString(PostFragment.EXTRA_NAME, multiPath);
-        bundle.putInt(PostFragment.EXTRA_POST_TYPE, accountName.equals(Account.ANONYMOUS_ACCOUNT) ? PostType.ANONYMOUS_MULTIREDDIT : PostType.MULTIREDDIT);
+        bundle.putInt(PostFragment.EXTRA_POST_TYPE, getIntent().getBooleanExtra(EXTRA_IS_ANONYMOUS_MULTIREDDIT, false) ? PostType.ANONYMOUS_MULTIREDDIT : PostType.MULTIREDDIT);
         mFragment.setArguments(bundle);
         getSupportFragmentManager().beginTransaction().replace(R.id.frame_layout_view_multi_reddit_detail_activity, mFragment).commit();
     }

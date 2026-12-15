@@ -127,6 +127,7 @@ public class MultiRedditListingFragment extends Fragment implements FragmentComm
                 } else {
                     Intent intent = new Intent(mActivity, ViewMultiRedditDetailActivity.class);
                     intent.putExtra(ViewMultiRedditDetailActivity.EXTRA_MULTIREDDIT_DATA, multiReddit);
+                    intent.putExtra(ViewMultiRedditDetailActivity.EXTRA_IS_ANONYMOUS_MULTIREDDIT, Account.ANONYMOUS_ACCOUNT.equals(mActivity.accountName));
                     mActivity.startActivity(intent);
                 }
             }

@@ -30,7 +30,6 @@ import androidx.core.view.inputmethod.EditorInfoCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
-import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
 import androidx.viewpager2.widget.ViewPager2;
@@ -309,27 +308,24 @@ public class ViewPostDetailActivity extends BaseActivity implements SortTypeSele
             EventBus.getDefault().post(new NeedForPostListFromPostFragmentEvent(mPostFragmentId));
         }
 
-        viewPostDetailActivityViewModel.getLoadMorePostsState().observe(this, new Observer<ViewPostDetailActivityViewModel.LoadMorePostsState>() {
-            @Override
-            public void onChanged(ViewPostDetailActivityViewModel.LoadMorePostsState loadMorePostsState) {
-                mLoadingMorePostsStatus = loadMorePostsState.getStatus();
-                MorePostsInfoFragment fragment =
-                        mSectionsPagerAdapter.getMorePostsInfoFragment();
-                if (fragment != null) {
-                    fragment.setStatus(loadMorePostsState.getStatus());
-                }
-                if (loadMorePostsState.getStatus() == LoadingMorePostsStatus.LOADED) {
-                    if (loadMorePostsState.getChangePage()) {
-                        binding.viewPager2ViewPostDetailActivity.setCurrentItem(
-                                viewPostDetailActivityViewModel.getPosts().size() - 1,
-                                false
-                        );
-                    }
-                    mSectionsPagerAdapter.notifyItemRangeInserted(
-                            viewPostDetailActivityViewModel.getPosts().size(),
-                            loadMorePostsState.getNNewPosts()
+        viewPostDetailActivityViewModel.getLoadMorePostsState().observe(this, loadMorePostsState -> {
+            mLoadingMorePostsStatus = loadMorePostsState.getStatus();
+            MorePostsInfoFragment fragment =
+                    mSectionsPagerAdapter.getMorePostsInfoFragment();
+            if (fragment != null) {
+                fragment.setStatus(loadMorePostsState.getStatus());
+            }
+            if (loadMorePostsState.getStatus() == LoadingMorePostsStatus.LOADED) {
+                if (loadMorePostsState.getChangePage()) {
+                    binding.viewPager2ViewPostDetailActivity.setCurrentItem(
+                            viewPostDetailActivityViewModel.getPosts().size() - 1,
+                            false
                     );
                 }
+                mSectionsPagerAdapter.notifyItemRangeInserted(
+                        viewPostDetailActivityViewModel.getPosts().size(),
+                        loadMorePostsState.getNNewPosts()
+                );
             }
         });
 
