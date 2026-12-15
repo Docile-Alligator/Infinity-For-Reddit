@@ -2,6 +2,7 @@ package ml.docilealligator.infinityforreddit.customviews.compose
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults.enterAlwaysScrollBehavior
@@ -23,6 +24,7 @@ fun CustomScaffold(
     floatingActionButton: @Composable () -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
+    contentWindowInsets: WindowInsets,
     content: @Composable (innerPadding: PaddingValues) -> Unit
 ) {
     Scaffold(
@@ -41,6 +43,7 @@ fun CustomScaffold(
         containerColor = Color(LocalAppTheme.current.backgroundColor),
         floatingActionButton = floatingActionButton,
         snackbarHost = snackbarHost,
+        contentWindowInsets = contentWindowInsets
     ) { innerPadding ->
         content(innerPadding)
     }

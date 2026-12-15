@@ -14,18 +14,21 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -33,15 +36,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TopAppBarDefaults.enterAlwaysScrollBehavior
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -64,7 +63,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -75,8 +73,6 @@ import com.bumptech.glide.integration.compose.GlideImage
 import com.bumptech.glide.integration.compose.placeholder
 import com.bumptech.glide.request.RequestOptions
 import jp.wasabeef.glide.transformations.RoundedCornersTransformation
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
@@ -117,7 +113,6 @@ import org.greenrobot.eventbus.Subscribe
 import retrofit2.Retrofit
 import javax.inject.Inject
 import javax.inject.Named
-import kotlin.time.Duration.Companion.seconds
 
 class CreateModMailConversationActivity: BaseActivity() {
     @Inject
@@ -344,7 +339,8 @@ class CreateModMailConversationActivity: BaseActivity() {
                             )
                         }
                     },
-                    triggerBackPress = this::triggerBackPress
+                    triggerBackPress = this::triggerBackPress,
+                    contentWindowInsets = if (isImmersiveInterfaceEnabled) WindowInsets.safeDrawing else WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
                 ) { innerPadding ->
                     Box(
                         modifier = Modifier
@@ -404,8 +400,7 @@ class CreateModMailConversationActivity: BaseActivity() {
                                                         .padding(end = 16.dp),
                                                     value = conversationTo,
                                                     placeholder = stringResource(R.string.recipient),
-                                                    singleLine = true,
-                                                    shape = defaultTextFieldShape()
+                                                    singleLine = true
                                                 ) {
                                                     viewModel.setConversationTo(it)
                                                 }
@@ -516,7 +511,6 @@ class CreateModMailConversationActivity: BaseActivity() {
                                 value = subject,
                                 placeholder = stringResource(R.string.subject),
                                 maxLines = 3,
-                                shape = defaultTextFieldShape(),
                                 maxChar = 100
                             ) {
                                 viewModel.setSubject(it)
@@ -534,7 +528,6 @@ class CreateModMailConversationActivity: BaseActivity() {
                                 value = bodyTextFieldValue,
                                 placeholder = stringResource(R.string.content),
                                 minLines = 10,
-                                shape = defaultTextFieldShape(),
                                 onTextLayout = {
                                     bodyTextLayoutResult = it
                                     scrollToBodyTextField()
@@ -706,49 +699,3 @@ class CreateModMailConversationActivity: BaseActivity() {
         }
     }
 }
-
-/*
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun ScrollOnCursorClick(
-    textFieldValue: TextFieldValue,
-    onValueChange: (TextFieldValue) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val bringIntoViewRequester = remember { BringIntoViewRequester() }
-    val coroutineScope = rememberCoroutineScope()
-    var lastLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
-
-    fun scrollToSelectionStart(value: TextFieldValue, layout: TextLayoutResult?) {
-        val currentLayout = layout ?: return
-        val maxIndex = currentLayout.layoutInput.text.length
-        val offset = value.selection.start.coerceIn(0, maxIndex)
-        val rect = currentLayout.getCursorRect(offset)
-
-        coroutineScope.launch {
-            bringIntoViewRequester.bringIntoView(rect)
-        }
-    }
-
-    TextField(
-        value = textFieldValue,
-        onValueChange = { newValue ->
-            val selectionChanged = newValue.selection.start != textFieldValue.selection.start
-            onValueChange(newValue)
-            if (selectionChanged || newValue.text != textFieldValue.text) {
-                scrollToSelectionStart(newValue, lastLayoutResult)
-            }
-        },
-        onTextLayout = { layoutResult ->
-            lastLayoutResult = layoutResult
-            scrollToSelectionStart(textFieldValue, layoutResult)
-        },
-        modifier = modifier
-            .bringIntoViewRequester(bringIntoViewRequester)
-            .onFocusChanged { focusState ->
-                if (focusState.isFocused) {
-                    scrollToSelectionStart(textFieldValue, lastLayoutResult)
-                }
-            }
-    )
-}*/

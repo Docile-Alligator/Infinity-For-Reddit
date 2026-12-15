@@ -62,6 +62,7 @@ import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper
 import ml.docilealligator.infinityforreddit.customviews.compose.AppTheme
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomLoadingIndicator
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomScaffold
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextField
 import ml.docilealligator.infinityforreddit.customviews.compose.LocalAppTheme
 import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryIcon
@@ -173,36 +174,31 @@ class CopyMultiRedditActivity : BaseActivity() {
                     }
                 }
 
-                Scaffold(
-                    topBar = {
-                        ThemedTopAppBar(
-                            titleStringResId = R.string.copy_multireddit_activity_label,
-                            isImmersiveInterfaceEnabled = isImmersiveInterfaceEnabled,
-                            scrollBehavior = scrollBehavior,
-                            windowInsetsController = windowInsetsController,
-                            actions = {
-                                IconButton(onClick = {
-                                    if (multiRedditState is DataLoadState.Success) {
-                                        copyMultiRedditActivityViewModel.copyMultiRedditInfo()
-                                    }
-                                }) {
-                                    ToolbarIcon(
-                                        drawableId = R.drawable.ic_check_circle_toolbar_24dp,
-                                        contentDescription = stringResource(R.string.action_copy_multi_reddit)
-                                    )
-                                }
-                            }
-                        ) {
-                            finish()
-                        }
-                    },
+                CustomScaffold(
                     modifier = Modifier
                         .fillMaxSize()
                         .nestedScroll(scrollBehavior.nestedScrollConnection)
                         .imePadding(),
+                    titleStringResId = R.string.copy_multireddit_activity_label,
+                    isImmersiveInterfaceEnabled = isImmersiveInterfaceEnabled,
+                    scrollBehavior = scrollBehavior,
+                    windowInsetsController = windowInsetsController,
                     snackbarHost = {
                         SnackbarHost(hostState = snackbarHostState)
                     },
+                    actions = {
+                        IconButton(onClick = {
+                            if (multiRedditState is DataLoadState.Success) {
+                                copyMultiRedditActivityViewModel.copyMultiRedditInfo()
+                            }
+                        }) {
+                            ToolbarIcon(
+                                drawableId = R.drawable.ic_check_circle_toolbar_24dp,
+                                contentDescription = stringResource(R.string.action_copy_multi_reddit)
+                            )
+                        }
+                    },
+                    triggerBackPress = this::triggerBackPress,
                     contentWindowInsets = if (isImmersiveInterfaceEnabled) WindowInsets.safeDrawing else WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
                 ) { innerPadding ->
                     when(multiRedditState) {
@@ -256,7 +252,8 @@ class CopyMultiRedditActivity : BaseActivity() {
                                             .padding(horizontal = 16.dp)
                                             .padding(top = 16.dp, bottom = 8.dp),
                                         value = name,
-                                        placeholder = stringResource(R.string.multi_reddit_name_hint)
+                                        placeholder = stringResource(R.string.multi_reddit_name_hint),
+                                        singleLine = true
                                     ) {
                                         copyMultiRedditActivityViewModel.setName(it)
                                     }
@@ -269,7 +266,8 @@ class CopyMultiRedditActivity : BaseActivity() {
                                             .padding(horizontal = 16.dp)
                                             .padding(top = 8.dp, bottom = 8.dp),
                                         value = description,
-                                        placeholder = stringResource(R.string.multi_reddit_description_hint)
+                                        placeholder = stringResource(R.string.multi_reddit_description_hint),
+                                        maxLines = 3
                                     ) {
                                         copyMultiRedditActivityViewModel.setDescription(it)
                                     }

@@ -83,7 +83,7 @@ fun CustomTextField(
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     minLines: Int = 1,
     trailingIcon: (@Composable () -> Unit)? = null,
-    shape: Shape = OutlinedTextFieldDefaults.shape,
+    shape: Shape = defaultTextFieldShape(),
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     maxChar: Int? = null,
     onValueChange: (String) -> Unit
