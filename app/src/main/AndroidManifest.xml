@@ -47,12 +47,14 @@
             android:name=".activities.ModMailSingleConversationActivity"
             android:exported="false"
             android:parentActivityName=".activities.MainActivity"
-            android:theme="@style/AppTheme.ComposeActivity" />
+            android:theme="@style/AppTheme.ComposeActivity"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".activities.ModMailActivity"
             android:exported="false"
             android:parentActivityName=".activities.MainActivity"
-            android:theme="@style/AppTheme.ComposeActivity" />
+            android:theme="@style/AppTheme.ComposeActivity"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".activities.NewFeaturesActivity"
             android:exported="false"

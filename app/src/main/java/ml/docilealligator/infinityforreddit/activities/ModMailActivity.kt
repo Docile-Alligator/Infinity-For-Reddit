@@ -107,6 +107,7 @@ import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.bumptech.glide.integration.compose.placeholder
 import com.bumptech.glide.request.RequestOptions
+import com.giphy.sdk.analytics.GiphyPingbacks.context
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.MarkwonConfiguration
 import io.noties.markwon.MarkwonPlugin
@@ -118,6 +119,7 @@ import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.account.Account
 import ml.docilealligator.infinityforreddit.activities.CreateModMailConversationActivity.Companion.startCreateModMailConversationActivity
+import ml.docilealligator.infinityforreddit.adapters.MarkdownBottomBarRecyclerViewAdapter
 import ml.docilealligator.infinityforreddit.bottomsheetfragments.UrlMenuBottomSheetFragment
 import ml.docilealligator.infinityforreddit.composescreens.ConversationDetailsView
 import ml.docilealligator.infinityforreddit.composescreens.ConversationInfoSheet
@@ -154,6 +156,7 @@ import ml.docilealligator.infinityforreddit.repositories.ModMailConversationRepo
 import ml.docilealligator.infinityforreddit.state.DataLoadState
 import ml.docilealligator.infinityforreddit.utils.SharedPreferencesUtils
 import ml.docilealligator.infinityforreddit.utils.Utils
+import ml.docilealligator.infinityforreddit.utils.bindEditTextWithItemClickListener
 import ml.docilealligator.infinityforreddit.viewmodels.ModConversationAction
 import ml.docilealligator.infinityforreddit.viewmodels.ModMailConversationViewModel
 import ml.docilealligator.infinityforreddit.viewmodels.ModMailState
@@ -809,6 +812,7 @@ class ModMailActivity : BaseActivity() {
                             Modifier
                                 .fillMaxSize()
                                 .padding(bottom = innerBottomPadding),
+                            this@ModMailActivity,
                             accountName,
                             it,
                             markwon,

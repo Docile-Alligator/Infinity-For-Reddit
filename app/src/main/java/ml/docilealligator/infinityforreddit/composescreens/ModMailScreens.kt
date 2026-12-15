@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,10 +44,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
@@ -61,6 +64,7 @@ import ml.docilealligator.infinityforreddit.activities.BaseActivity
 import ml.docilealligator.infinityforreddit.activities.LinkResolverActivity
 import ml.docilealligator.infinityforreddit.activities.ViewSubredditDetailActivity
 import ml.docilealligator.infinityforreddit.activities.ViewUserDetailActivity
+import ml.docilealligator.infinityforreddit.adapters.MarkdownBottomBarRecyclerViewAdapter
 import ml.docilealligator.infinityforreddit.customviews.LinearLayoutManagerBugFixed
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomCircularWavyProgressIndicator
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomFilledButton
@@ -90,12 +94,14 @@ import ml.docilealligator.infinityforreddit.moderation.modmail.RecentConvo
 import ml.docilealligator.infinityforreddit.state.DataLoadState
 import ml.docilealligator.infinityforreddit.user.UserData
 import ml.docilealligator.infinityforreddit.utils.Utils
+import ml.docilealligator.infinityforreddit.utils.bindEditTextWithItemClickListener
 import ml.docilealligator.infinityforreddit.utils.getFormattedTime
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ConversationDetailsView(
     modifier: Modifier = Modifier,
+    activity: BaseActivity,
     accountName: String,
     conversation: Conversation,
     markwon: Markwon,
@@ -110,8 +116,8 @@ fun ConversationDetailsView(
 ) {
     val pullToRefreshState: PullToRefreshState = rememberPullToRefreshState()
     var refreshState by remember { mutableStateOf<DataLoadState<Unit>>(DataLoadState.Idle) }
-    var newMessage by remember {
-        mutableStateOf("")
+    var newMessageTextFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue())
     }
     var roleMenuExpanded by remember { mutableStateOf(false) }
     // Reply as subreddit if true
@@ -125,6 +131,22 @@ fun ConversationDetailsView(
 
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+
+    val adapter = remember {
+        MarkdownBottomBarRecyclerViewAdapter(
+            activity.customThemeWrapper,
+            object : MarkdownBottomBarRecyclerViewAdapter.ItemClickListener {
+                override fun onClick(item: Int) {
+                    bindEditTextWithItemClickListener(activity, newMessageTextFieldValue, item) {
+                        newMessageTextFieldValue = it
+                    }
+                }
+
+                override fun onUploadImage() {
+
+                }
+            })
+    }
 
     suspend fun refresh() {
         if (refreshState != DataLoadState.Loading) {
@@ -147,7 +169,7 @@ fun ConversationDetailsView(
                 try {
                     sendMessageInConversation(
                         conversation,
-                        newMessage,
+                        newMessageTextFieldValue.text,
                         isAuthorHidden,
                         isInternal
                     )
@@ -163,7 +185,9 @@ fun ConversationDetailsView(
                     }
                 }
 
-                newMessage = ""
+                newMessageTextFieldValue = newMessageTextFieldValue.copy(
+                    text = ""
+                )
 
                 isSendingMessage = false
 
@@ -323,7 +347,7 @@ fun ConversationDetailsView(
                 .fillMaxWidth()
                 .padding(bottom = 16.dp)
                 .padding(horizontal = 16.dp),
-            value = newMessage,
+            value = newMessageTextFieldValue,
             placeholder = stringResource(R.string.new_mod_mail_message_hint),
             maxLines = 3,
             trailingIcon = {
@@ -345,9 +369,34 @@ fun ConversationDetailsView(
             shape = RoundedCornerShape(16.dp)
         ) {
             if (!isSendingMessage) {
-                newMessage = it
+                newMessageTextFieldValue = it
             }
         }
+
+        AndroidView(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
+            factory = { context ->
+                // Creates view
+                RecyclerView(context).apply {
+                    isNestedScrollingEnabled = false
+                    layoutManager = LinearLayoutManagerBugFixed(
+                        context,
+                        LinearLayoutManager.HORIZONTAL, true
+                    ).setStackFromEndAndReturnCurrentObject()
+                    this.adapter = adapter
+                }
+            },
+            update = { view ->
+                // View's been inflated or state read in this block has been updated
+                // Add logic here if necessary
+
+                // As selectedItem is read here, AndroidView will recompose
+                // whenever the state changes
+                // Example of Compose -> View communication
+            }
+        )
     }
 }
 

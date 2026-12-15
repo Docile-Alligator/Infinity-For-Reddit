@@ -314,6 +314,7 @@ class ModMailSingleConversationActivity : BaseActivity() {
                                 Modifier
                                     .fillMaxSize()
                                     .padding(innerPadding),
+                                this,
                                 accountName,
                                 it,
                                 markwon,
