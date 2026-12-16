@@ -1,7 +1,10 @@
 package ml.docilealligator.infinityforreddit.composescreens
 
+import android.app.Activity.RESULT_OK
 import android.content.Intent
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -61,6 +64,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.activities.BaseActivity
+import ml.docilealligator.infinityforreddit.activities.FullMarkdownActivity
 import ml.docilealligator.infinityforreddit.activities.LinkResolverActivity
 import ml.docilealligator.infinityforreddit.activities.ViewSubredditDetailActivity
 import ml.docilealligator.infinityforreddit.activities.ViewUserDetailActivity
@@ -69,6 +73,7 @@ import ml.docilealligator.infinityforreddit.customviews.LinearLayoutManagerBugFi
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomCircularWavyProgressIndicator
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomFilledButton
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomHorizontalDivider
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomIconButton
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomModalBottomSheet
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextButton
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextField
@@ -196,6 +201,12 @@ fun ConversationDetailsView(
         }
     }
 
+    val markdownPreviewLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) {
+            sendMessage()
+        }
+    }
+
     if (!conversation.isUpdated) {
         LaunchedEffect(conversation.id) {
             refresh()
@@ -264,81 +275,106 @@ fun ConversationDetailsView(
             }
         }
 
-        Box(
-            modifier = Modifier.padding(horizontal = 16.dp)
+        Row (
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            CustomTextButton(
-                text = if (isInternal) {
-                    stringResource(R.string.mods_only)
-                } else if (isAuthorHidden) {
-                    conversation.owner?.displayName?.let {
-                        stringResource(R.string.mod_mail_reply_as, "r/$it")
-                    } ?: stringResource(R.string.mod_mail_reply_as_subreddit)
-                } else {
-                    stringResource(
-                        R.string.mod_mail_reply_as,
-                        "u/$accountName"
-                    )
-                },
-                textColor = Color(if (isInternal) {
-                    LocalAppTheme.current.primaryTextColor
-                } else if (isAuthorHidden) {
-                    LocalAppTheme.current.subreddit
-                } else {
-                    LocalAppTheme.current.username
-                }),
+            Box(
+                modifier = Modifier.weight(1f)
             ) {
-                roleMenuExpanded = true
-            }
-
-            DropdownMenu(
-                expanded = roleMenuExpanded,
-                containerColor = Color(LocalAppTheme.current.backgroundColor),
-                onDismissRequest = { roleMenuExpanded = false }
-            ) {
-                DropdownMenuItem(
-                    text = {
-                        SubredditText(
+                Box(
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                ) {
+                    CustomTextButton(
+                        text = if (isInternal) {
+                            stringResource(R.string.mods_only)
+                        } else if (isAuthorHidden) {
                             conversation.owner?.displayName?.let {
                                 stringResource(R.string.mod_mail_reply_as, "r/$it")
                             } ?: stringResource(R.string.mod_mail_reply_as_subreddit)
-                        )
-                    },
-                    onClick = {
-                        isAuthorHidden = true
-                        isInternal = false
-
-                        roleMenuExpanded = false
+                        } else {
+                            stringResource(
+                                R.string.mod_mail_reply_as,
+                                "u/$accountName"
+                            )
+                        },
+                        textColor = Color(if (isInternal) {
+                            LocalAppTheme.current.primaryTextColor
+                        } else if (isAuthorHidden) {
+                            LocalAppTheme.current.subreddit
+                        } else {
+                            LocalAppTheme.current.username
+                        }),
+                    ) {
+                        roleMenuExpanded = true
                     }
-                )
 
-                DropdownMenuItem(
-                    text = {
-                        UserText(
-                            stringResource(R.string.mod_mail_reply_as, "u/$accountName")
+                    DropdownMenu(
+                        expanded = roleMenuExpanded,
+                        containerColor = Color(LocalAppTheme.current.backgroundColor),
+                        onDismissRequest = { roleMenuExpanded = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = {
+                                SubredditText(
+                                    conversation.owner?.displayName?.let {
+                                        stringResource(R.string.mod_mail_reply_as, "r/$it")
+                                    } ?: stringResource(R.string.mod_mail_reply_as_subreddit)
+                                )
+                            },
+                            onClick = {
+                                isAuthorHidden = true
+                                isInternal = false
+
+                                roleMenuExpanded = false
+                            }
                         )
-                    },
-                    onClick = {
-                        isAuthorHidden = false
-                        isInternal = false
 
-                        roleMenuExpanded = false
-                    }
-                )
+                        DropdownMenuItem(
+                            text = {
+                                UserText(
+                                    stringResource(R.string.mod_mail_reply_as, "u/$accountName")
+                                )
+                            },
+                            onClick = {
+                                isAuthorHidden = false
+                                isInternal = false
 
-                DropdownMenuItem(
-                    text = {
-                        PrimaryText(
-                            R.string.mods_only
+                                roleMenuExpanded = false
+                            }
                         )
-                    },
-                    onClick = {
-                        isAuthorHidden = false
-                        isInternal = true
 
-                        roleMenuExpanded = false
+                        DropdownMenuItem(
+                            text = {
+                                PrimaryText(
+                                    R.string.mods_only
+                                )
+                            },
+                            onClick = {
+                                isAuthorHidden = false
+                                isInternal = true
+
+                                roleMenuExpanded = false
+                            }
+                        )
                     }
-                )
+                }
+            }
+
+            CustomIconButton(
+                drawableId = R.drawable.ic_preview_day_night_24dp,
+                contentDescription = stringResource(R.string.content_description_preview_button)
+            ) {
+                markdownPreviewLauncher.launch(
+                    Intent(
+                        context,
+                        FullMarkdownActivity::class.java
+                    ).apply {
+                        putExtra(FullMarkdownActivity.EXTRA_MARKDOWN, newMessageTextFieldValue.text)
+                        putExtra(FullMarkdownActivity.EXTRA_SUBMIT, true)
+                    })
             }
         }
 
