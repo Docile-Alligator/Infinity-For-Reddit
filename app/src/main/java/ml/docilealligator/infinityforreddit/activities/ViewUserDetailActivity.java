@@ -7,7 +7,6 @@ import android.content.res.Resources;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Handler;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
@@ -70,11 +69,10 @@ import jp.wasabeef.glide.transformations.RoundedCornersTransformation;
 import ml.docilealligator.infinityforreddit.Infinity;
 import ml.docilealligator.infinityforreddit.R;
 import ml.docilealligator.infinityforreddit.RecyclerViewContentScrollingInterface;
-import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase;
 import ml.docilealligator.infinityforreddit.account.Account;
+import ml.docilealligator.infinityforreddit.account.AccountManagement;
 import ml.docilealligator.infinityforreddit.adapters.SubredditAutocompleteRecyclerViewAdapter;
 import ml.docilealligator.infinityforreddit.apis.RedditAPI;
-import ml.docilealligator.infinityforreddit.account.AccountManagement;
 import ml.docilealligator.infinityforreddit.asynctasks.AddSubredditOrUserToMultiReddit;
 import ml.docilealligator.infinityforreddit.asynctasks.CheckIsFollowingUser;
 import ml.docilealligator.infinityforreddit.bottomsheetfragments.CopyTextBottomSheetFragment;
@@ -89,6 +87,7 @@ import ml.docilealligator.infinityforreddit.bottomsheetfragments.UserThingSortTy
 import ml.docilealligator.infinityforreddit.comment.Comment;
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper;
 import ml.docilealligator.infinityforreddit.customviews.NavigationWrapper;
+import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase;
 import ml.docilealligator.infinityforreddit.databinding.ActivityViewUserDetailBinding;
 import ml.docilealligator.infinityforreddit.events.ChangeInboxCountEvent;
 import ml.docilealligator.infinityforreddit.events.ChangeNSFWEvent;
@@ -493,7 +492,7 @@ public class ViewUserDetailActivity extends BaseActivity implements SortTypeSele
                             subscriptionReady = false;
                             if (resources.getString(R.string.follow).contentEquals(binding.subscribeUserChipViewUserDetailActivity.getText())) {
                                 if (accountName.equals(Account.ANONYMOUS_ACCOUNT)) {
-                                    UserFollowing.anonymousFollowUser(mExecutor, new Handler(), mRetrofit,
+                                    UserFollowing.anonymousFollowUser(mExecutor, mHandler, mRetrofit,
                                             username, mRedditDataRoomDatabase, new UserFollowing.UserFollowingListener() {
                                                 @Override
                                                 public void onUserFollowingSuccess() {
@@ -529,7 +528,7 @@ public class ViewUserDetailActivity extends BaseActivity implements SortTypeSele
                                 }
                             } else {
                                 if (accountName.equals(Account.ANONYMOUS_ACCOUNT)) {
-                                    UserFollowing.anonymousUnfollowUser(mExecutor, new Handler(), username,
+                                    UserFollowing.anonymousUnfollowUser(mExecutor, mHandler, username,
                                             mRedditDataRoomDatabase, new UserFollowing.UserFollowingListener() {
                                                 @Override
                                                 public void onUserFollowingSuccess() {
@@ -566,7 +565,7 @@ public class ViewUserDetailActivity extends BaseActivity implements SortTypeSele
                         }
                     });
 
-                    CheckIsFollowingUser.checkIsFollowingUser(mExecutor, new Handler(), mRedditDataRoomDatabase,
+                    CheckIsFollowingUser.checkIsFollowingUser(mExecutor, mHandler, mRedditDataRoomDatabase,
                             username, accountName, new CheckIsFollowingUser.CheckIsFollowingUserListener() {
                         @Override
                         public void isSubscribed() {
@@ -621,7 +620,7 @@ public class ViewUserDetailActivity extends BaseActivity implements SortTypeSele
             } else {
                 if (Account.ANONYMOUS_ACCOUNT.equals(accountName)) {
                     // Only for unfollowing deleted users in the anonymous mode
-                    CheckIsFollowingUser.checkIsFollowingUser(mExecutor, new Handler(), mRedditDataRoomDatabase,
+                    CheckIsFollowingUser.checkIsFollowingUser(mExecutor, mHandler, mRedditDataRoomDatabase,
                             username, accountName, new CheckIsFollowingUser.CheckIsFollowingUserListener() {
                                 @Override
                                 public void isSubscribed() {
@@ -633,7 +632,7 @@ public class ViewUserDetailActivity extends BaseActivity implements SortTypeSele
                                     binding.subscribeUserChipViewUserDetailActivity.setOnClickListener(view -> {
                                         if (subscriptionReady) {
                                             subscriptionReady = false;
-                                            UserFollowing.anonymousUnfollowUser(mExecutor, new Handler(), username,
+                                            UserFollowing.anonymousUnfollowUser(mExecutor, mHandler, username,
                                                     mRedditDataRoomDatabase, new UserFollowing.UserFollowingListener() {
                                                         @Override
                                                         public void onUserFollowingSuccess() {
@@ -764,7 +763,7 @@ public class ViewUserDetailActivity extends BaseActivity implements SortTypeSele
         if (mNewAccountName != null) {
             if (accountName.equals(Account.ANONYMOUS_ACCOUNT) || !accountName.equals(mNewAccountName)) {
                 AccountManagement.switchAccount(mRedditDataRoomDatabase, mCurrentAccountSharedPreferences,
-                        mExecutor, new Handler(), mNewAccountName, newAccount -> {
+                        mExecutor, mHandler, mNewAccountName, newAccount -> {
                             EventBus.getDefault().post(new SwitchAccountEvent(getClass().getName()));
                             Toast.makeText(this, R.string.account_switched, Toast.LENGTH_SHORT).show();
 
@@ -1518,19 +1517,18 @@ public class ViewUserDetailActivity extends BaseActivity implements SortTypeSele
             startActivity(intent);
         });
         recyclerView.setAdapter(adapter);
-        Utils.showKeyboard(this, new Handler(), thingEditText);
+        Utils.showKeyboard(this, mHandler, thingEditText);
         thingEditText.setOnEditorActionListener((textView, i, keyEvent) -> {
             if (i == EditorInfo.IME_ACTION_DONE) {
                 Utils.hideKeyboard(this);
                 Intent subredditIntent = new Intent(this, ViewSubredditDetailActivity.class);
-                subredditIntent.putExtra(ViewSubredditDetailActivity.EXTRA_SUBREDDIT_NAME_KEY, thingEditText.getText().toString());
+                subredditIntent.putExtra(ViewSubredditDetailActivity.EXTRA_SUBREDDIT_NAME_KEY, thingEditText.getText().toString().trim());
                 startActivity(subredditIntent);
                 return true;
             }
             return false;
         });
 
-        Handler handler = new Handler();
         boolean nsfw = mNsfwAndSpoilerSharedPreferences.getBoolean((accountName.equals(Account.ANONYMOUS_ACCOUNT) ? "" : accountName) + SharedPreferencesUtils.NSFW_BASE, false);
         thingEditText.addTextChangedListener(new TextWatcher() {
             @Override
@@ -1544,7 +1542,7 @@ public class ViewUserDetailActivity extends BaseActivity implements SortTypeSele
                     subredditAutocompleteCall.cancel();
                 }
                 if (autoCompleteRunnable != null) {
-                    handler.removeCallbacks(autoCompleteRunnable);
+                    mHandler.removeCallbacks(autoCompleteRunnable);
                 }
             }
 
@@ -1564,7 +1562,7 @@ public class ViewUserDetailActivity extends BaseActivity implements SortTypeSele
                             public void onResponse(@NonNull Call<String> call, @NonNull Response<String> response) {
                                 subredditAutocompleteCall = null;
                                 if (response.isSuccessful()) {
-                                    ParseSubredditData.parseSubredditListingData(mExecutor, handler,
+                                    ParseSubredditData.parseSubredditListingData(mExecutor, mHandler,
                                             response.body(), nsfw, new ParseSubredditData.ParseSubredditListingDataListener() {
                                                 @Override
                                                 public void onParseSubredditListingDataSuccess(ArrayList<SubredditData> subredditData, String after) {
@@ -1586,7 +1584,7 @@ public class ViewUserDetailActivity extends BaseActivity implements SortTypeSele
                         });
                     };
 
-                    handler.postDelayed(autoCompleteRunnable, 500);
+                    mHandler.postDelayed(autoCompleteRunnable, 500);
                 }
             }
         });
@@ -1597,7 +1595,7 @@ public class ViewUserDetailActivity extends BaseActivity implements SortTypeSele
                         -> {
                     Utils.hideKeyboard(this);
                     Intent subredditIntent = new Intent(this, ViewSubredditDetailActivity.class);
-                    subredditIntent.putExtra(ViewSubredditDetailActivity.EXTRA_SUBREDDIT_NAME_KEY, thingEditText.getText().toString());
+                    subredditIntent.putExtra(ViewSubredditDetailActivity.EXTRA_SUBREDDIT_NAME_KEY, thingEditText.getText().toString().trim());
                     startActivity(subredditIntent);
                 })
                 .setNegativeButton(R.string.cancel, (dialogInterface, i) -> {
@@ -1613,12 +1611,12 @@ public class ViewUserDetailActivity extends BaseActivity implements SortTypeSele
         View rootView = getLayoutInflater().inflate(R.layout.dialog_go_to_thing_edit_text, binding.getRoot(), false);
         TextInputEditText thingEditText = rootView.findViewById(R.id.text_input_edit_text_go_to_thing_edit_text);
         thingEditText.requestFocus();
-        Utils.showKeyboard(this, new Handler(), thingEditText);
+        Utils.showKeyboard(this, mHandler, thingEditText);
         thingEditText.setOnEditorActionListener((textView, i, keyEvent) -> {
             if (i == EditorInfo.IME_ACTION_DONE) {
                 Utils.hideKeyboard(this);
                 Intent userIntent = new Intent(this, ViewUserDetailActivity.class);
-                userIntent.putExtra(ViewUserDetailActivity.EXTRA_USER_NAME_KEY, thingEditText.getText().toString());
+                userIntent.putExtra(ViewUserDetailActivity.EXTRA_USER_NAME_KEY, thingEditText.getText().toString().trim());
                 startActivity(userIntent);
                 return true;
             }
@@ -1631,7 +1629,7 @@ public class ViewUserDetailActivity extends BaseActivity implements SortTypeSele
                         -> {
                     Utils.hideKeyboard(this);
                     Intent userIntent = new Intent(this, ViewUserDetailActivity.class);
-                    userIntent.putExtra(ViewUserDetailActivity.EXTRA_USER_NAME_KEY, thingEditText.getText().toString());
+                    userIntent.putExtra(ViewUserDetailActivity.EXTRA_USER_NAME_KEY, thingEditText.getText().toString().trim());
                     startActivity(userIntent);
                 })
                 .setNegativeButton(R.string.cancel, (dialogInterface, i) -> {
