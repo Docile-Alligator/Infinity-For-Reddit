@@ -16,6 +16,7 @@ import android.view.inputmethod.EditorInfo;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.graphics.Insets;
 import androidx.core.view.OnApplyWindowInsetsListener;
 import androidx.core.view.ViewCompat;
@@ -140,6 +141,7 @@ public class SearchResultActivity extends BaseActivity implements SortTypeSelect
     private SectionsPagerAdapter sectionsPagerAdapter;
     private int fabOption;
     private ActivitySearchResultBinding binding;
+    private AlertDialog subredditOrUserDialog;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -634,6 +636,10 @@ public class SearchResultActivity extends BaseActivity implements SortTypeSelect
             Intent intent = new Intent(SearchResultActivity.this, ViewSubredditDetailActivity.class);
             intent.putExtra(ViewSubredditDetailActivity.EXTRA_SUBREDDIT_NAME_KEY, subredditData.getName());
             startActivity(intent);
+
+            if (subredditOrUserDialog != null) {
+                subredditOrUserDialog.dismiss();
+            }
         });
         recyclerView.setAdapter(adapter);
         Utils.showKeyboard(this, mHandler, thingEditText);
@@ -643,6 +649,10 @@ public class SearchResultActivity extends BaseActivity implements SortTypeSelect
                 Intent subredditIntent = new Intent(this, ViewSubredditDetailActivity.class);
                 subredditIntent.putExtra(ViewSubredditDetailActivity.EXTRA_SUBREDDIT_NAME_KEY, thingEditText.getText().toString().trim());
                 startActivity(subredditIntent);
+
+                if (subredditOrUserDialog != null) {
+                    subredditOrUserDialog.dismiss();
+                }
                 return true;
             }
             return false;
@@ -707,7 +717,7 @@ public class SearchResultActivity extends BaseActivity implements SortTypeSelect
                 }
             }
         });
-        new MaterialAlertDialogBuilder(this, R.style.MaterialAlertDialogTheme)
+        subredditOrUserDialog = new MaterialAlertDialogBuilder(this, R.style.MaterialAlertDialogTheme)
                 .setTitle(R.string.go_to_subreddit)
                 .setView(rootView)
                 .setPositiveButton(R.string.ok, (dialogInterface, i)
@@ -721,6 +731,7 @@ public class SearchResultActivity extends BaseActivity implements SortTypeSelect
                     Utils.hideKeyboard(this);
                 })
                 .setOnDismissListener(dialogInterface -> {
+                    subredditOrUserDialog = null;
                     Utils.hideKeyboard(this);
                 })
                 .show();
@@ -737,11 +748,15 @@ public class SearchResultActivity extends BaseActivity implements SortTypeSelect
                 Intent userIntent = new Intent(this, ViewUserDetailActivity.class);
                 userIntent.putExtra(ViewUserDetailActivity.EXTRA_USER_NAME_KEY, thingEditText.getText().toString().trim());
                 startActivity(userIntent);
+
+                if (subredditOrUserDialog != null) {
+                    subredditOrUserDialog.dismiss();
+                }
                 return true;
             }
             return false;
         });
-        new MaterialAlertDialogBuilder(this, R.style.MaterialAlertDialogTheme)
+        subredditOrUserDialog = new MaterialAlertDialogBuilder(this, R.style.MaterialAlertDialogTheme)
                 .setTitle(R.string.go_to_user)
                 .setView(rootView)
                 .setPositiveButton(R.string.ok, (dialogInterface, i)
@@ -755,6 +770,7 @@ public class SearchResultActivity extends BaseActivity implements SortTypeSelect
                     Utils.hideKeyboard(this);
                 })
                 .setOnDismissListener(dialogInterface -> {
+                    subredditOrUserDialog = null;
                     Utils.hideKeyboard(this);
                 })
                 .show();

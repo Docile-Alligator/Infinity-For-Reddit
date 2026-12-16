@@ -18,6 +18,7 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.core.graphics.Insets;
 import androidx.core.view.OnApplyWindowInsetsListener;
@@ -137,6 +138,7 @@ public class ViewMultiRedditDetailActivity extends BaseActivity implements SortT
     private Call<String> subredditAutocompleteCall;
     private NavigationWrapper navigationWrapper;
     private ActivityViewMultiRedditDetailBinding binding;
+    private AlertDialog subredditOrUserDialog;
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
@@ -679,6 +681,10 @@ public class ViewMultiRedditDetailActivity extends BaseActivity implements SortT
             Intent intent = new Intent(this, ViewSubredditDetailActivity.class);
             intent.putExtra(ViewSubredditDetailActivity.EXTRA_SUBREDDIT_NAME_KEY, subredditData.getName());
             startActivity(intent);
+
+            if (subredditOrUserDialog != null) {
+                subredditOrUserDialog.dismiss();
+            }
         });
         recyclerView.setAdapter(adapter);
         Utils.showKeyboard(this, mHandler, thingEditText);
@@ -688,6 +694,10 @@ public class ViewMultiRedditDetailActivity extends BaseActivity implements SortT
                 Intent subredditIntent = new Intent(this, ViewSubredditDetailActivity.class);
                 subredditIntent.putExtra(ViewSubredditDetailActivity.EXTRA_SUBREDDIT_NAME_KEY, thingEditText.getText().toString().trim());
                 startActivity(subredditIntent);
+
+                if (subredditOrUserDialog != null) {
+                    subredditOrUserDialog.dismiss();
+                }
                 return true;
             }
             return false;
@@ -752,7 +762,7 @@ public class ViewMultiRedditDetailActivity extends BaseActivity implements SortT
                 }
             }
         });
-        new MaterialAlertDialogBuilder(this, R.style.MaterialAlertDialogTheme)
+        subredditOrUserDialog = new MaterialAlertDialogBuilder(this, R.style.MaterialAlertDialogTheme)
                 .setTitle(R.string.go_to_subreddit)
                 .setView(rootView)
                 .setPositiveButton(R.string.ok, (dialogInterface, i)
@@ -766,6 +776,7 @@ public class ViewMultiRedditDetailActivity extends BaseActivity implements SortT
                     Utils.hideKeyboard(this);
                 })
                 .setOnDismissListener(dialogInterface -> {
+                    subredditOrUserDialog = null;
                     Utils.hideKeyboard(this);
                 })
                 .show();
@@ -782,11 +793,15 @@ public class ViewMultiRedditDetailActivity extends BaseActivity implements SortT
                 Intent userIntent = new Intent(this, ViewUserDetailActivity.class);
                 userIntent.putExtra(ViewUserDetailActivity.EXTRA_USER_NAME_KEY, thingEditText.getText().toString().trim());
                 startActivity(userIntent);
+
+                if (subredditOrUserDialog != null) {
+                    subredditOrUserDialog.dismiss();
+                }
                 return true;
             }
             return false;
         });
-        new MaterialAlertDialogBuilder(this, R.style.MaterialAlertDialogTheme)
+        subredditOrUserDialog = new MaterialAlertDialogBuilder(this, R.style.MaterialAlertDialogTheme)
                 .setTitle(R.string.go_to_user)
                 .setView(rootView)
                 .setPositiveButton(R.string.ok, (dialogInterface, i)
@@ -800,6 +815,7 @@ public class ViewMultiRedditDetailActivity extends BaseActivity implements SortT
                     Utils.hideKeyboard(this);
                 })
                 .setOnDismissListener(dialogInterface -> {
+                    subredditOrUserDialog = null;
                     Utils.hideKeyboard(this);
                 })
                 .show();
