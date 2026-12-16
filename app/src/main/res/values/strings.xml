@@ -1540,8 +1540,10 @@
     <string name="i_understand">I understand</string>
     <string name="whats_new_in">What’s New in %1$s?</string>
     <string name="whats_new_changelogs">
-        Mod Mail is now available!
-        \n\nMinor bugs fixed.
+        Mod mail is now available!
+        \nCreating mod mail conversations is now available.
+        \n\nFixed multireddit issues in anonymous mode.
+        \nMinor bugs fixed.
     </string>
     <string name="important_info_post_comments_rework_join_subreddit">Click here to join r/Infinity_For_Reddit</string>
 
