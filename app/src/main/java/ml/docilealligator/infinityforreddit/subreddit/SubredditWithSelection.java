@@ -87,6 +87,11 @@ public class SubredditWithSelection implements Parcelable {
     }
 
     @Override
+    public int hashCode() {
+        return getName() == null ? 0 : getName().toLowerCase(java.util.Locale.ROOT).hashCode();
+    }
+
+    @Override
     public int describeContents() {
         return 0;
     }
