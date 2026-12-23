@@ -35,6 +35,7 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.Executor;
 
 import javax.inject.Inject;
@@ -54,6 +55,7 @@ import ml.docilealligator.infinityforreddit.network.RedditMediaExtensionIntercep
 import ml.docilealligator.infinityforreddit.post.ImgurMedia;
 import ml.docilealligator.infinityforreddit.post.Post;
 import ml.docilealligator.infinityforreddit.utils.APIUtils;
+import ml.docilealligator.infinityforreddit.utils.DocumentFileUtils;
 import ml.docilealligator.infinityforreddit.utils.NotificationUtils;
 import ml.docilealligator.infinityforreddit.utils.SharedPreferencesUtils;
 import ml.docilealligator.infinityforreddit.video.VideoLinkFetcher;
@@ -650,12 +652,11 @@ public class DownloadMediaService extends JobService {
                                 return false;
                             }
                         }
-                        DocumentFile checkForDuplicates = dir.findFile(fileName);
+                        Set<String> existingFileNames = DocumentFileUtils.listFileNames(DownloadMediaService.this, dir.getUri());
                         int extensionPosition = fileName.lastIndexOf('.');
                         int num = 1;
-                        while (checkForDuplicates != null) {
+                        while (existingFileNames.contains(fileName)) {
                             fileName = fileName.substring(0, extensionPosition) + " (" + num + ")." + extension;
-                            checkForDuplicates = dir.findFile(fileName);
                             num++;
                         }
                         picFile = dir.createFile(mimeType, fileName);
