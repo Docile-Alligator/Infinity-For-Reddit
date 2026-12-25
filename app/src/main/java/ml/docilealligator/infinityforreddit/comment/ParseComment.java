@@ -153,9 +153,20 @@ public class ParseComment {
         executor.execute(() -> {
             try {
                 JSONObject sentCommentData = new JSONObject(response);
-                Comment comment = parseSingleComment(sentCommentData, depth);
+                Comment comment = null;
+                try {
+                    JSONObject newCommentJSON = sentCommentData.getJSONObject("json")
+                            .getJSONObject("data")
+                            .getJSONArray("things").getJSONObject(0).getJSONObject(JSONUtils.DATA_KEY);
+                    comment = parseSingleComment(newCommentJSON, depth);
+                } catch (JSONException ignore) {}
 
-                handler.post(() -> parseSentCommentListener.onParseSentCommentSuccess(comment));
+                if (comment == null) {
+                    comment = parseSingleComment(sentCommentData, depth);
+                }
+
+                Comment finalComment = comment;
+                handler.post(() -> parseSentCommentListener.onParseSentCommentSuccess(finalComment));
             } catch (JSONException e) {
                 e.printStackTrace();
                 String errorMessage = parseSentCommentErrorMessage(response);
