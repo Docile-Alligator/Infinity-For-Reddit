@@ -40,6 +40,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.Executor;
 
 import javax.inject.Inject;
@@ -51,6 +52,7 @@ import ml.docilealligator.infinityforreddit.R;
 import ml.docilealligator.infinityforreddit.apis.DownloadFile;
 import ml.docilealligator.infinityforreddit.broadcastreceivers.DownloadedMediaDeleteActionBroadcastReceiver;
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper;
+import ml.docilealligator.infinityforreddit.utils.DocumentFileUtils;
 import ml.docilealligator.infinityforreddit.utils.NotificationUtils;
 import ml.docilealligator.infinityforreddit.utils.SharedPreferencesUtils;
 import ml.docilealligator.infinityforreddit.utils.Utils;
@@ -260,11 +262,12 @@ public class DownloadRedditVideoService extends JobService {
                                     return;
                                 }
                             }
-                            DocumentFile checkForDuplicates = dir.findFile(destinationFileName);
+                            Set<String> existingFileNames = DocumentFileUtils.listFileNames(DownloadRedditVideoService.this, dir.getUri());
+                            String fileNameToCheck = destinationFileName;
                             int num = 1;
-                            while (checkForDuplicates != null) {
+                            while (existingFileNames.contains(fileNameToCheck)) {
                                 finalFileNameWithoutExtension = finalFileNameWithoutExtension + " (" + num + ")";
-                                checkForDuplicates = dir.findFile(finalFileNameWithoutExtension + ".mp4");
+                                fileNameToCheck = finalFileNameWithoutExtension + ".mp4";
                                 num++;
                             }
                             picFile = dir.createFile("video/mp4", finalFileNameWithoutExtension + ".mp4");
