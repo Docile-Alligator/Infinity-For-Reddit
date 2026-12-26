@@ -14,8 +14,6 @@ import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.model.ZipParameters;
 import net.lingala.zip4j.model.enums.EncryptionMethod;
 
-import org.apache.commons.io.FileUtils;
-
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -28,6 +26,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.concurrent.Executor;
 
+import kotlin.io.FilesKt;
 import ml.docilealligator.infinityforreddit.BuildConfig;
 import ml.docilealligator.infinityforreddit.R;
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase;
@@ -74,11 +73,7 @@ public class BackupSettings {
             String backupDir = cacheDir + "/Backup/" + BuildConfig.VERSION_NAME;
             File backupDirFile = new File(backupDir);
             if (new File(backupDir).exists()) {
-                try {
-                    FileUtils.deleteDirectory(backupDirFile);
-                } catch (IOException e) {
-                    e.printStackTrace();
-                }
+                FilesKt.deleteRecursively(backupDirFile);
             }
             backupDirFile.mkdirs();
 
@@ -158,11 +153,7 @@ public class BackupSettings {
 
             boolean zipRes = zipAndMoveToDestinationDir(context, cacheDir, contentResolver, destinationDirUri);
 
-            try {
-                FileUtils.deleteDirectory(new File(cacheDir + "/Backup/"));
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
+            FilesKt.deleteRecursively(new File(cacheDir + "/Backup/"));
 
             handler.post(() -> {
                 boolean finalResult = res && res1 && res2 && res3 && res4 && res5 && res6 && res7 && res8

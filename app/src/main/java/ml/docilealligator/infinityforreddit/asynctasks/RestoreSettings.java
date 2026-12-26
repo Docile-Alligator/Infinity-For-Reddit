@@ -14,8 +14,6 @@ import com.google.gson.stream.JsonReader;
 
 import net.lingala.zip4j.ZipFile;
 
-import org.apache.commons.io.FileUtils;
-
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -29,6 +27,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executor;
 
+import kotlin.io.FilesKt;
 import ml.docilealligator.infinityforreddit.R;
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase;
 import ml.docilealligator.infinityforreddit.account.Account;
@@ -78,7 +77,7 @@ public class RestoreSettings {
                 }
                 String cachePath = cacheDir + "/Restore/";
                 if (new File(cachePath).exists()) {
-                    FileUtils.deleteDirectory(new File(cachePath));
+                    FilesKt.deleteRecursively(new File(cachePath));
                 }
                 new File(cachePath).mkdir();
                 try (FileOutputStream zipCacheOutputStream = new FileOutputStream(cachePath + "restore.zip")) {
@@ -211,7 +210,7 @@ public class RestoreSettings {
                                 handler.post(() -> restoreSettingsListener.failed(context.getString(R.string.restore_settings_failed_file_corrupted)));
                             }
 
-                            FileUtils.deleteDirectory(new File(cachePath));
+                            FilesKt.deleteRecursively(new File(cachePath));
 
                             if (result) {
                                 handler.post(restoreSettingsListener::success);
