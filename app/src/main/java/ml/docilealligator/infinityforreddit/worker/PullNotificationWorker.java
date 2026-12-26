@@ -36,13 +36,12 @@ import ml.docilealligator.infinityforreddit.activities.LinkResolverActivity;
 import ml.docilealligator.infinityforreddit.apis.RedditAPI;
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper;
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase;
+import ml.docilealligator.infinityforreddit.error.APIError;
 import ml.docilealligator.infinityforreddit.message.FetchMessage;
 import ml.docilealligator.infinityforreddit.message.Message;
 import ml.docilealligator.infinityforreddit.message.ParseMessage;
 import ml.docilealligator.infinityforreddit.moderation.modmail.Conversation;
-import ml.docilealligator.infinityforreddit.moderation.modmail.ModMailNotificationSenderKt;
 import ml.docilealligator.infinityforreddit.moderation.modmail.UnreadModMailFetcherKt;
-import ml.docilealligator.infinityforreddit.error.APIError;
 import ml.docilealligator.infinityforreddit.result.APIResult;
 import ml.docilealligator.infinityforreddit.utils.APIUtils;
 import ml.docilealligator.infinityforreddit.utils.JSONUtils;
@@ -103,7 +102,7 @@ public class PullNotificationWorker extends Worker {
                     return Result.retry();
                 }
 
-                if (account.isMod()) {
+                /*if (account.isMod()) {
                     List<Conversation> conversations = fetchModMailConversations(account, 1);
                     if (conversations == null) {
                         return Result.retry();
@@ -115,7 +114,7 @@ public class PullNotificationWorker extends Worker {
                                 color, accountIndex, lastNotificationTime
                         );
                     }
-                }
+                }*/
             }
 
             long currentTime = Calendar.getInstance().getTimeInMillis();
