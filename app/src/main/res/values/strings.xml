@@ -1540,8 +1540,7 @@
     <string name="i_understand">I understand</string>
     <string name="whats_new_in">What’s New in %1$s?</string>
     <string name="whats_new_changelogs">
-        Mod mail is now available!
-        \nCreating mod mail conversations is now available.
+        Fixed issues with comment submission.
         \n\nFixed multireddit issues in anonymous mode.
         \nMinor bugs fixed.
     </string>
