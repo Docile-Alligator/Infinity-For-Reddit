@@ -708,6 +708,12 @@ public class DownloadMediaService extends JobService {
         return (dot <= 0 ? fileName : fileName.substring(0, dot)) + "." + extension;
     }
 
+    private static String appendTimestamp(String fileName) {
+        int dot = fileName.lastIndexOf('.');
+        String timestamp = "-" + System.currentTimeMillis();
+        return dot <= 0 ? fileName + timestamp : fileName.substring(0, dot) + timestamp + fileName.substring(dot);
+    }
+
     private Notification createNotification(NotificationCompat.Builder builder, String fileName) {
         builder.setContentTitle(fileName).setContentText(getString(R.string.downloading)).setProgress(100, 0, false);
         return builder.setSmallIcon(R.drawable.ic_notification)
@@ -852,7 +858,15 @@ public class DownloadMediaService extends JobService {
                 final Uri contentUri = mimeType.startsWith("video") ?
                         MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
                         : MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
-                Uri uri = contentResolver.insert(contentUri, contentValues);
+                Uri uri;
+                try {
+                    uri = contentResolver.insert(contentUri, contentValues);
+                } catch (IllegalStateException e) {
+                    // MediaStore only numbers duplicates up to 32.
+                    e.printStackTrace();
+                    contentValues.put(MediaStore.MediaColumns.DISPLAY_NAME, appendTimestamp(fileName));
+                    uri = contentResolver.insert(contentUri, contentValues);
+                }
 
                 if (uri == null) {
                     throw new IOException("Failed to create new MediaStore record.");
@@ -872,7 +886,14 @@ public class DownloadMediaService extends JobService {
                     contentValues.clear();
                     contentValues.put(MediaStore.MediaColumns.IS_PENDING, 0);
                     try {
-                        contentResolver.update(uri, contentValues, null, null);
+                        try {
+                            contentResolver.update(uri, contentValues, null, null);
+                        } catch (IllegalStateException e) {
+                            // Newer Android versions only check the name when the file is published.
+                            e.printStackTrace();
+                            contentValues.put(MediaStore.MediaColumns.DISPLAY_NAME, appendTimestamp(fileName));
+                            contentResolver.update(uri, contentValues, null, null);
+                        }
                         destinationFileUriString = uri.toString();
                     } catch (Exception e) {
                         e.printStackTrace();
