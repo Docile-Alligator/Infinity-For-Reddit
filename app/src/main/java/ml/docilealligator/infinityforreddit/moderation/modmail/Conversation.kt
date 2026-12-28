@@ -38,6 +38,7 @@ data class Conversation(
         0:  new
         1:  in progress
         2:  archived
+        5:  filtered
         7:  conversation started by reddit??
     */
     @SerializedName("state") var state: Int? = null,
@@ -52,7 +53,8 @@ data class Conversation(
     @Ignore private var _modMailItems: MutableList<ModMailItem>? = mutableListOf(),
     @Ignore var isUpdated: Boolean,
     var isArchived: Boolean,
-    var isRead: Boolean
+    var isRead: Boolean,
+    var isFiltered: Boolean
 ): Parcelable {
     var modMailItems: MutableList<ModMailItem>
         get() = _modMailItems ?: mutableListOf<ModMailItem>().also { _modMailItems = it }
@@ -83,6 +85,7 @@ data class Conversation(
 
         return other.id == id && other.modMailItems == modMailItems && other.isUpdated == isUpdated
                 && other.isRead == isRead && other.isArchived == isArchived && other.isHighlighted == isHighlighted
+                && other.isFiltered == isFiltered
     }
 
     companion object {
@@ -133,6 +136,7 @@ data class Conversation(
 
                 isArchived = state == 2
                 isRead = lastUnread == null
+                isFiltered = state == 5
             }
         }
 

@@ -1773,6 +1773,8 @@
     <string name="unhighlight">Unhighlight</string>
     <string name="read">Read</string>
     <string name="unread">Unread</string>
+    <string name="filter">Filter</string>
+    <string name="unfilter">Unfilter</string>
     <string name="archived">Archived</string>
     <string name="archive_failed">Failed to archive</string>
     <string name="archive_failed_with_reason">Failed to archive. Error: %1$s</string>
@@ -1789,6 +1791,12 @@
     <string name="read_failed_with_reason">Failed to read. Error: %1$s</string>
     <string name="unread_failed">Failed to unread</string>
     <string name="unread_failed_with_reason">Failed to unread. Error: %1$s</string>
+    <string name="filtered">Filtered</string>
+    <string name="filter_failed">Failed to filter</string>
+    <string name="filter_failed_with_reason">Failed to filter. Error: %1$s</string>
+    <string name="unfiltered">Unfiltered</string>
+    <string name="unfilter_failed">Failed to unfilter</string>
+    <string name="unfilter_failed_with_reason">Failed to unfilter. Error: %1$s</string>
     <string name="ban">Ban</string>
     <string name="ban_user">Ban %1$s</string>
     <string name="ban_reason_hint">Reason</string>

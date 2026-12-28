@@ -325,7 +325,9 @@ enum class ModConversationAction(
     // Unhighlight is DELETE, not POST
     UNHIGHLIGHT("highlight"),
     READ("read"),
-    UNREAD("unread")
+    UNREAD("unread"),
+    FILTER("filter"),
+    UNFILTER("unfilter"),
 }
 
 sealed class ModUserAction(

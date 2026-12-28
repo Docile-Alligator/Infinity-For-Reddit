@@ -221,6 +221,8 @@ class ModMailConversationRepository(
                                     ModConversationAction.UNHIGHLIGHT -> it.copy(isHighlighted = it.isHighlighted?.let { !it })
                                     ModConversationAction.READ -> it.copy(isRead = !it.isRead)
                                     ModConversationAction.UNREAD -> it.copy(isRead = !it.isRead)
+                                    ModConversationAction.FILTER -> it.copy(isFiltered = !it.isFiltered)
+                                    ModConversationAction.UNFILTER -> it.copy(isFiltered = !it.isFiltered)
                                 }
                             } else {
                                 it

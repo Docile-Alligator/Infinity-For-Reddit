@@ -107,7 +107,6 @@ import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.bumptech.glide.integration.compose.placeholder
 import com.bumptech.glide.request.RequestOptions
-import com.giphy.sdk.analytics.GiphyPingbacks.context
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.MarkwonConfiguration
 import io.noties.markwon.MarkwonPlugin
@@ -1359,6 +1358,42 @@ class ModMailActivity : BaseActivity() {
                                 Toast.makeText(this@ModMailActivity, e.message?.let { message ->
                                     getString(if (it.isRead) R.string.unread_failed_with_reason else R.string.read_failed_with_reason, message)
                                 } ?: getString(if (it.isRead) R.string.unread_failed else R.string.read_failed), Toast.LENGTH_SHORT).show()
+                            }
+                        }
+
+                        conversationForOptionsSheet = null
+                    }
+
+                    IconTextRowButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = stringResource(if (it.isFiltered) R.string.unfilter else R.string.filter),
+                        drawableResource = if (it.isFiltered) R.drawable.ic_unfilter_rounded_24dp else R.drawable.ic_filter_day_night_24dp
+                    ) {
+                        scope.launch {
+                            try {
+                                conversationViewModel.executeModConversationAction(
+                                    it,
+                                    if (it.isFiltered) ModConversationAction.UNFILTER else ModConversationAction.FILTER,
+                                    getRepository(page)
+                                )
+
+                                Toast.makeText(
+                                    this@ModMailActivity,
+                                    getString(if (it.isFiltered) R.string.unfiltered else R.string.filtered),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+
+                                it.isFiltered = !it.isFiltered
+                            } catch (e: Exception) {
+                                if (e is CancellationException) {
+                                    throw e
+                                }
+
+                                e.printStackTrace()
+
+                                Toast.makeText(this@ModMailActivity, e.message?.let { message ->
+                                    getString(if (it.isFiltered) R.string.unfilter_failed_with_reason else R.string.filter_failed_with_reason, message)
+                                } ?: getString(if (it.isFiltered) R.string.unfilter_failed else R.string.filter_failed), Toast.LENGTH_SHORT).show()
                             }
                         }
 

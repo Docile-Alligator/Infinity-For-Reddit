@@ -155,6 +155,8 @@ class ModMailSingleConversationViewModel(
                 ModConversationAction.UNHIGHLIGHT -> _conversation.value?.copy(isHighlighted = false)
                 ModConversationAction.READ -> _conversation.value?.copy(isRead = true)
                 ModConversationAction.UNREAD -> _conversation.value?.copy(isRead = false)
+                ModConversationAction.FILTER -> _conversation.value?.copy(isFiltered = true)
+                ModConversationAction.UNFILTER -> _conversation.value?.copy(isFiltered = false)
             }
         } catch (e: CancellationException) {
             throw e
