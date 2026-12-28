@@ -869,6 +869,7 @@ fun ModMailUserInfoSheet(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(top = 16.dp)
                             .padding(horizontal = 16.dp)
                     ) {
                         conversation.owner?.let { owner ->
@@ -985,7 +986,7 @@ fun ModMailUserInfoSheet(
                     PrimaryText(
                         R.string.recent_conversations,
                         modifier = Modifier
-                            .padding(top = 16.dp, bottom = 4.dp)
+                            .padding(top = 32.dp, bottom = 4.dp)
                             .padding(horizontal = 16.dp),
                         fontSize = LocalTypography.current.fontSize.size20
                     )
@@ -1010,7 +1011,7 @@ fun ModMailUserInfoSheet(
                     PrimaryText(
                         R.string.recent_comments,
                         modifier = Modifier
-                            .padding(top = 16.dp, bottom = 4.dp)
+                            .padding(top = 32.dp, bottom = 4.dp)
                             .padding(horizontal = 16.dp),
                         fontSize = LocalTypography.current.fontSize.size20
                     )

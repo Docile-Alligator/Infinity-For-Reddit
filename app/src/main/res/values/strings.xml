@@ -1834,7 +1834,7 @@
     <string name="recent_comments">Recent Comments</string>
     <string name="last_updated_with_time">Last updated: %1$s</string>
     <string name="view_profile">View profile</string>
-    <string name="subreddit_activity">R/%1$s Activity</string>
+    <string name="subreddit_activity">r/%1$s Activity</string>
     <string name="approved_user">Approved user</string>
     <string name="not_approved_user">Not approved user</string>
     <string name="content_description_approval_info_icon">Approval info icon</string>
