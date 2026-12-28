@@ -5,6 +5,7 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,13 +49,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
+import androidx.core.text.isDigitsOnly
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
@@ -75,11 +82,14 @@ import ml.docilealligator.infinityforreddit.customviews.compose.CustomFilledButt
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomHorizontalDivider
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomIconButton
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomModalBottomSheet
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomSpinner
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextButton
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextField
+import ml.docilealligator.infinityforreddit.customviews.compose.FilledLoadingButton
 import ml.docilealligator.infinityforreddit.customviews.compose.IconTextRowButton
 import ml.docilealligator.infinityforreddit.customviews.compose.LocalAppTheme
 import ml.docilealligator.infinityforreddit.customviews.compose.LocalTypography
+import ml.docilealligator.infinityforreddit.customviews.compose.ModalBottomSheetLoadingPlaceholder
 import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryIcon
 import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryText
 import ml.docilealligator.infinityforreddit.customviews.compose.SecondaryText
@@ -675,6 +685,196 @@ fun ModMailUserActionsSheetContent(
         drawableResource = if (modMailUser.isApproved()) R.drawable.ic_unapprove_rounded_24dp else R.drawable.ic_approve_rounded_24dp
     ) {
         toggleApproval()
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ModMailBanUserSheetContent(
+    conversation: Conversation,
+    modMailUser: ModMailUser,
+    isBanningUser: Boolean,
+    onBanUser: (subreddit: String, isPermanent: Boolean, duration: String, reason: String, message: String, modNote: String) -> Unit
+) {
+    conversation.owner?.displayName?.let { subreddit ->
+        var reason by remember { mutableStateOf("") }
+        var isPermanent by remember { mutableStateOf(false) }
+        var duration by remember { mutableStateOf("") }
+        var message by remember { mutableStateOf("") }
+        var modNote by remember { mutableStateOf("") }
+
+        Column {
+            PrimaryText(
+                stringResource(R.string.ban_user, "u/${modMailUser.name}"),
+                modifier = Modifier.padding(16.dp),
+                fontSize = LocalTypography.current.fontSize.size18,
+                fontWeight = FontWeight.Bold
+            )
+
+            CustomTextField(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                value = reason,
+                placeholder = stringResource(R.string.ban_reason_hint),
+                maxLines = 3,
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                reason = it
+            }
+
+            AnimatedVisibility(!isPermanent) {
+                CustomTextField(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    value = duration,
+                    placeholder = stringResource(R.string.ban_duration_hint),
+                    maxLines = 1,
+                    shape = RoundedCornerShape(16.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                ) {
+                    if (it.isDigitsOnly()) {
+                        duration = it
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .clickable {
+                        isPermanent = !isPermanent
+                    }
+                    .padding(start = 20.dp, end = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PrimaryText(
+                    stringResource(R.string.perma_ban),
+                    modifier = Modifier.padding(end = 16.dp)
+                )
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                Checkbox(
+                    checked = isPermanent,
+                    onCheckedChange = { isPermanent = it }
+                )
+            }
+
+            CustomTextField(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                value = message,
+                placeholder = stringResource(R.string.message),
+                minLines = 3,
+                maxLines = 5,
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                message = it
+            }
+
+            CustomTextField(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp)
+                    .padding(horizontal = 16.dp),
+                value = modNote,
+                placeholder = stringResource(R.string.mod_note_hint),
+                maxLines = 3,
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                modNote = it
+            }
+
+            SecondaryText(
+                stringResource(R.string.mod_note_description),
+                modifier = Modifier
+                    .padding(bottom = 16.dp)
+                    .padding(horizontal = 20.dp)
+            )
+        }
+
+        FilledLoadingButton(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 16.dp)
+                .padding(horizontal = 16.dp),
+            stringResId = R.string.ban,
+            isLoading = isBanningUser
+        ) {
+            onBanUser(
+                subreddit,
+                isPermanent,
+                duration,
+                reason,
+                message,
+                modNote
+            )
+        }
+    } ?: run {
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            PrimaryText(
+                R.string.unknown_subreddit_try_again_later,
+                modifier = Modifier.padding(32.dp),
+                fontSize = LocalTypography.current.fontSize.size18
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ModMailMuteUserSheetContent(
+    modMailUser: ModMailUser,
+    isMutingUser: Boolean,
+    onMuteUser: (durationHour: Int) -> Unit
+) {
+    val context = LocalContext.current
+    var duration by remember { mutableStateOf(context.getString(R.string.mute_duration_3_days)) }
+    var durationHour by remember { mutableIntStateOf(72) }
+    val muteDurations = stringArrayResource(R.array.mute_user_durations)
+    val isDurationSpinnerShown = remember { mutableStateOf(false) }
+
+    Column {
+        PrimaryText(
+            stringResource(R.string.mute_user, "u/${modMailUser.name}"),
+            modifier = Modifier.padding(16.dp),
+            fontSize = LocalTypography.current.fontSize.size18,
+            fontWeight = FontWeight.Bold
+        )
+
+        CustomSpinner(
+            modifier = Modifier
+                .padding(horizontal = 16.dp),
+            isSpinnerShownState = isDurationSpinnerShown,
+            options = muteDurations,
+            spinnerButtonText = duration,
+            optionName = {
+                it
+            }
+        ) {
+            duration = it
+            durationHour = when (it) {
+                context.getString(R.string.mute_duration_3_days) -> 72
+                context.getString(R.string.mute_duration_7_days) -> 168
+                context.getString(R.string.mute_duration_28_days) -> 672
+                else -> 72
+            }
+        }
+    }
+
+    FilledLoadingButton(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        stringResId = R.string.mute,
+        isLoading = isMutingUser
+    ) {
+        onMuteUser(durationHour)
     }
 }
 

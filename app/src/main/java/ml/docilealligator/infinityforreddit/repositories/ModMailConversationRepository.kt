@@ -242,24 +242,22 @@ class ModMailConversationRepository(
         conversation: Conversation,
         modUserAction: ModUserAction
     ): Boolean {
-        accessToken?.let { accessToken ->
-            conversation.id?.let { id ->
-                val (updatedConversation, updatedModMailUser) = Conversation.executeUserAction(
-                    oauthRetrofit, accessToken, id, modUserAction
-                )
+        val accessToken = accessToken ?: throw LoginRequiredError()
 
-                updatedConversation?.let {
-                    updateConversation(conversation, it, false)
-                }
+        conversation.id?.let { id ->
+            val (updatedConversation, updatedModMailUser) = Conversation.executeUserAction(
+                oauthRetrofit, accessToken, id, modUserAction
+            )
 
-                updatedModMailUser?.let {
-                    _modMailUser.value = it
-
-                    return true
-                }
+            updatedConversation?.let {
+                updateConversation(conversation, it, false)
             }
-        } ?: run {
-            throw LoginRequiredError()
+
+            updatedModMailUser?.let {
+                _modMailUser.value = it
+
+                return true
+            }
         }
 
         return false

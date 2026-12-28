@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +42,7 @@ import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.MarkwonConfiguration
 import io.noties.markwon.MarkwonPlugin
 import io.noties.markwon.core.MarkwonTheme
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
@@ -48,6 +50,8 @@ import ml.docilealligator.infinityforreddit.account.Account
 import ml.docilealligator.infinityforreddit.bottomsheetfragments.UrlMenuBottomSheetFragment
 import ml.docilealligator.infinityforreddit.composescreens.ConversationDetailsView
 import ml.docilealligator.infinityforreddit.composescreens.ConversationInfoSheet
+import ml.docilealligator.infinityforreddit.composescreens.ModMailBanUserSheetContent
+import ml.docilealligator.infinityforreddit.composescreens.ModMailMuteUserSheetContent
 import ml.docilealligator.infinityforreddit.composescreens.ModMailUserActionsSheetContent
 import ml.docilealligator.infinityforreddit.composescreens.ModMailUserInfoSheetContent
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper
@@ -68,6 +72,7 @@ import ml.docilealligator.infinityforreddit.repositories.ModMailSingleConversati
 import ml.docilealligator.infinityforreddit.state.DataLoadState
 import ml.docilealligator.infinityforreddit.utils.SharedPreferencesUtils
 import ml.docilealligator.infinityforreddit.viewmodels.ModMailSingleConversationViewModel
+import ml.docilealligator.infinityforreddit.viewmodels.ModUserAction
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import retrofit2.Retrofit
@@ -190,6 +195,9 @@ class ModMailSingleConversationActivity : BaseActivity() {
                 val conversation by viewModel.conversation.collectAsStateWithLifecycle()
                 val modMailUser by viewModel.modMailUser.collectAsStateWithLifecycle()
 
+                val showBanBottomSheet = remember { mutableStateOf(false) }
+                val showMuteBottomSheet = remember { mutableStateOf(false) }
+
                 val markwon = remember {
                     val miscPlugin: MarkwonPlugin = object : AbstractMarkwonPlugin() {
                         override fun beforeSetText(textView: TextView, markdown: Spanned) {
@@ -229,6 +237,8 @@ class ModMailSingleConversationActivity : BaseActivity() {
                         return@createDescriptionMarkwon true
                     }
                 }
+
+                val scope = rememberCoroutineScope()
 
                 Scaffold(
                     topBar = {
@@ -369,23 +379,248 @@ class ModMailSingleConversationActivity : BaseActivity() {
                                     showConversationInfo = showConversationInfoSheet
                                 )
                             }
-                        } else if (showUserActions.value) {
-                            CustomModalBottomSheet(onDismissRequest = { showUserActions.value = false }) {
-                                modMailUser?.let {
-                                    ModMailUserActionsSheetContent(
-                                        modMailUser = it,
-                                        toggleBan = {
+                        } else if (showBanBottomSheet.value) {
+                            CustomModalBottomSheet(onDismissRequest = { showBanBottomSheet.value = false }) {
+                                conversation?.let { conversation ->
+                                    modMailUser?.let { modMailUser ->
+                                        var isBanningUser by remember { mutableStateOf(false) }
 
-                                        },
-                                        toggleMute = {
+                                        ModMailBanUserSheetContent(
+                                            conversation = conversation,
+                                            modMailUser = modMailUser,
+                                            isBanningUser = isBanningUser
+                                        ) { subreddit, isPermanent, duration, reason, message, modNote ->
+                                            if (isBanningUser) {
+                                                return@ModMailBanUserSheetContent
+                                            }
 
-                                        },
-                                        toggleApproval = {
+                                            isBanningUser = true
 
+                                            scope.launch {
+                                                val durationInt = duration.toInt()
+
+                                                try {
+                                                    viewModel.executeUserAction(
+                                                        conversation,
+                                                        ModUserAction.TEMPBAN(
+                                                            subreddit,
+                                                            modMailUser.name,
+                                                            if (isPermanent) 0 else durationInt,
+                                                            message,
+                                                            reason,
+                                                            modNote
+                                                        )
+                                                    )
+
+                                                    modMailUser.ban(durationInt, reason, isPermanent)
+
+                                                    Toast.makeText(
+                                                        this@ModMailSingleConversationActivity,
+                                                        if (isPermanent) getString(R.string.banned_permanently) else getString(R.string.banned_with_duration, durationInt),
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+
+                                                    showBanBottomSheet.value = false
+                                                } catch (e: Exception) {
+                                                    if (e is CancellationException) {
+                                                        throw e
+                                                    }
+
+                                                    e.printStackTrace()
+
+                                                    Toast.makeText(this@ModMailSingleConversationActivity, e.message?.let { message ->
+                                                        getString(R.string.ban_failed_with_reason, message)
+                                                    } ?: getString(R.string.ban_failed), Toast.LENGTH_SHORT).show()
+                                                }
+
+                                                isBanningUser = false
+                                            }
                                         }
-                                    )
+                                    }
                                 } ?: run {
                                     ModalBottomSheetLoadingPlaceholder()
+                                }
+                            }
+                        } else if (showMuteBottomSheet.value) {
+                            CustomModalBottomSheet(onDismissRequest = { showMuteBottomSheet.value = false }) {
+                                conversation?.let { conversation ->
+                                    modMailUser?.let { modMailUser ->
+                                        var isMutingUser by remember { mutableStateOf(false) }
+
+                                        ModMailMuteUserSheetContent(
+                                            modMailUser = modMailUser,
+                                            isMutingUser = isMutingUser
+                                        ) { durationHour ->
+                                            if (isMutingUser) {
+                                                return@ModMailMuteUserSheetContent
+                                            }
+
+                                            isMutingUser = true
+
+                                            scope.launch {
+                                                try {
+                                                    if (!viewModel.executeUserAction(
+                                                            conversation,
+                                                            ModUserAction.MUTE(
+                                                                durationHour
+                                                            )
+                                                        )
+                                                    ) {
+                                                        modMailUser.mute(durationHour)
+                                                    }
+
+                                                    Toast.makeText(
+                                                        this@ModMailSingleConversationActivity,
+                                                        getString(R.string.muted_with_duration, durationHour / 24),
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+
+                                                    showMuteBottomSheet.value = false
+                                                } catch (e: Exception) {
+                                                    if (e is CancellationException) {
+                                                        throw e
+                                                    }
+
+                                                    e.printStackTrace()
+
+                                                    Toast.makeText(this@ModMailSingleConversationActivity, e.message?.let { message ->
+                                                        getString(R.string.mute_failed_with_reason, message)
+                                                    } ?: getString(R.string.mute_failed), Toast.LENGTH_SHORT).show()
+                                                }
+
+                                                isMutingUser = false
+                                            }
+                                        }
+                                    }
+                                } ?: run {
+                                    ModalBottomSheetLoadingPlaceholder()
+                                }
+                            }
+                        } else if (showUserActions.value) {
+                            CustomModalBottomSheet(onDismissRequest = { showUserActions.value = false }) {
+                                conversation?.let { conversation ->
+                                    modMailUser?.let {
+                                        ModMailUserActionsSheetContent(
+                                            modMailUser = it,
+                                            toggleBan = {
+                                                if (!it.isBanned()) {
+                                                    showUserActions.value = false
+                                                    showBanBottomSheet.value = true
+                                                    return@ModMailUserActionsSheetContent
+                                                }
+
+                                                scope.launch {
+                                                    try {
+                                                        if (!viewModel.executeUserAction(
+                                                                conversation,
+                                                                ModUserAction.UNBAN
+                                                            )) {
+                                                            it.unban()
+                                                        }
+
+                                                        Toast.makeText(
+                                                            this@ModMailSingleConversationActivity,
+                                                            getString(R.string.unbanned),
+                                                            Toast.LENGTH_SHORT
+                                                        ).show()
+
+                                                        refreshConversationMessagesTrigger = !refreshConversationMessagesTrigger
+                                                    } catch (e: Exception) {
+                                                        if (e is CancellationException) {
+                                                            throw e
+                                                        }
+
+                                                        e.printStackTrace()
+
+                                                        Toast.makeText(this@ModMailSingleConversationActivity, e.message?.let { message ->
+                                                            getString(R.string.unban_failed_with_reason, message)
+                                                        } ?: getString(R.string.unban_failed), Toast.LENGTH_SHORT).show()
+                                                    }
+                                                }
+
+                                                showUserActions.value = false
+                                            },
+                                            toggleMute = {
+                                                if (!it.isMuted()) {
+                                                    showUserActions.value = false
+                                                    showMuteBottomSheet.value = true
+                                                    return@ModMailUserActionsSheetContent
+                                                }
+
+                                                scope.launch {
+                                                    try {
+                                                        if (!viewModel.executeUserAction(
+                                                                conversation,
+                                                                ModUserAction.UNMUTE
+                                                            )) {
+                                                            it.unmute()
+                                                        }
+
+                                                        Toast.makeText(
+                                                            this@ModMailSingleConversationActivity,
+                                                            getString(R.string.unmuted),
+                                                            Toast.LENGTH_SHORT
+                                                        ).show()
+
+                                                        refreshConversationMessagesTrigger = !refreshConversationMessagesTrigger
+                                                    } catch (e: Exception) {
+                                                        if (e is CancellationException) {
+                                                            throw e
+                                                        }
+
+                                                        e.printStackTrace()
+
+                                                        Toast.makeText(this@ModMailSingleConversationActivity, e.message?.let { message ->
+                                                            getString(R.string.unmute_failed_with_reason, message)
+                                                        } ?: getString(R.string.unmute_failed), Toast.LENGTH_SHORT).show()
+                                                    }
+                                                }
+
+                                                showUserActions.value = false
+                                            },
+                                            toggleApproval = {
+                                                scope.launch {
+                                                    try {
+                                                        if (!viewModel.executeUserAction(
+                                                                conversation,
+                                                                if (it.isApproved()) ModUserAction.DISAPPROVE else ModUserAction.APPROVE
+                                                            )) {
+                                                            it.setApproved(!it.isApproved())
+
+                                                            Toast.makeText(
+                                                                this@ModMailSingleConversationActivity,
+                                                                getString(if (it.isApproved()) R.string.approved else R.string.disapproved),
+                                                                Toast.LENGTH_SHORT
+                                                            ).show()
+                                                        } else {
+                                                            // Still the old modMailUser, no new approval info.
+                                                            Toast.makeText(
+                                                                this@ModMailSingleConversationActivity,
+                                                                getString(if (it.isApproved()) R.string.disapproved else R.string.approved),
+                                                                Toast.LENGTH_SHORT
+                                                            ).show()
+                                                        }
+
+                                                        refreshConversationMessagesTrigger = !refreshConversationMessagesTrigger
+                                                    } catch (e: Exception) {
+                                                        if (e is CancellationException) {
+                                                            throw e
+                                                        }
+
+                                                        e.printStackTrace()
+
+                                                        Toast.makeText(this@ModMailSingleConversationActivity, e.message?.let { message ->
+                                                            getString(if (it.isApproved()) R.string.disapprove_failed_with_reason else R.string.approve_failed_with_reason, message)
+                                                        } ?: getString(if (it.isApproved()) R.string.disapprove_failed else R.string.approve_failed), Toast.LENGTH_SHORT).show()
+                                                    }
+                                                }
+
+                                                showUserActions.value = false
+                                            }
+                                        )
+                                    } ?: run {
+                                        ModalBottomSheetLoadingPlaceholder()
+                                    }
                                 }
                             }
                         } else if (showUserInfo.value) {

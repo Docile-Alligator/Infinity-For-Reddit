@@ -13,7 +13,6 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -45,10 +44,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -76,7 +72,6 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -90,15 +85,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.text.isDigitsOnly
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -121,6 +113,8 @@ import ml.docilealligator.infinityforreddit.activities.CreateModMailConversation
 import ml.docilealligator.infinityforreddit.bottomsheetfragments.UrlMenuBottomSheetFragment
 import ml.docilealligator.infinityforreddit.composescreens.ConversationDetailsView
 import ml.docilealligator.infinityforreddit.composescreens.ConversationInfoSheet
+import ml.docilealligator.infinityforreddit.composescreens.ModMailBanUserSheetContent
+import ml.docilealligator.infinityforreddit.composescreens.ModMailMuteUserSheetContent
 import ml.docilealligator.infinityforreddit.composescreens.ModMailUserActionsSheetContent
 import ml.docilealligator.infinityforreddit.composescreens.ModMailUserInfoSheetContent
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper
@@ -134,9 +128,7 @@ import ml.docilealligator.infinityforreddit.customviews.compose.CustomPositiveTe
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomScaffold
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomSpinner
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomSwitch
-import ml.docilealligator.infinityforreddit.customviews.compose.CustomTextField
 import ml.docilealligator.infinityforreddit.customviews.compose.EmptyPage
-import ml.docilealligator.infinityforreddit.customviews.compose.FilledLoadingButton
 import ml.docilealligator.infinityforreddit.customviews.compose.IconTextRowButton
 import ml.docilealligator.infinityforreddit.customviews.compose.LocalAppTheme
 import ml.docilealligator.infinityforreddit.customviews.compose.LocalTypography
@@ -713,8 +705,8 @@ class ModMailActivity : BaseActivity() {
         }
 
         var conversationForOptionsSheet by remember { mutableStateOf<Conversation?>(null) }
-        var showBanBottomSheet by remember { mutableStateOf(false) }
-        var showMuteBottomSheet by remember { mutableStateOf(false) }
+        val showBanBottomSheet = remember { mutableStateOf(false) }
+        val showMuteBottomSheet = remember { mutableStateOf(false) }
 
         val markwon = remember {
             val miscPlugin: MarkwonPlugin = object : AbstractMarkwonPlugin() {
@@ -833,257 +825,117 @@ class ModMailActivity : BaseActivity() {
             }
         )
 
-        if (showBanBottomSheet) {
+        if (showBanBottomSheet.value) {
             navigator.currentDestination?.contentKey?.let { conversation ->
                 modMailUser?.let { modMailUser ->
-                    conversation.owner?.displayName?.let { subreddit ->
-                        var reason by remember { mutableStateOf("") }
-                        var isPermanent by remember { mutableStateOf(false) }
-                        var duration by remember { mutableStateOf("") }
-                        var message by remember { mutableStateOf("") }
-                        var modNote by remember { mutableStateOf("") }
+
+                    CustomModalBottomSheet(onDismissRequest = { showBanBottomSheet.value = false }) {
                         var isBanningUser by remember { mutableStateOf(false) }
 
-                        CustomModalBottomSheet(onDismissRequest = { showBanBottomSheet = false }) {
-                            Column {
-                                PrimaryText(
-                                    stringResource(R.string.ban_user, "u/${modMailUser.name}"),
-                                    modifier = Modifier.padding(16.dp),
-                                    fontSize = LocalTypography.current.fontSize.size18,
-                                    fontWeight = FontWeight.Bold
-                                )
-
-                                CustomTextField(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
-                                    value = reason,
-                                    placeholder = stringResource(R.string.ban_reason_hint),
-                                    maxLines = 3,
-                                    shape = RoundedCornerShape(16.dp)
-                                ) {
-                                    reason = it
-                                }
-
-                                AnimatedVisibility(!isPermanent) {
-                                    CustomTextField(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(16.dp),
-                                        value = duration,
-                                        placeholder = stringResource(R.string.ban_duration_hint),
-                                        maxLines = 1,
-                                        shape = RoundedCornerShape(16.dp),
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                                    ) {
-                                        if (it.isDigitsOnly()) {
-                                            duration = it
-                                        }
-                                    }
-                                }
-
-                                Row(
-                                    modifier = Modifier
-                                        .clickable {
-                                            isPermanent = !isPermanent
-                                        }
-                                        .padding(start = 20.dp, end = 16.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    PrimaryText(
-                                        stringResource(R.string.perma_ban),
-                                        modifier = Modifier.padding(end = 16.dp)
-                                    )
-
-                                    Spacer(modifier = Modifier.weight(1f))
-
-                                    Checkbox(
-                                        checked = isPermanent,
-                                        onCheckedChange = { isPermanent = it }
-                                    )
-                                }
-
-                                CustomTextField(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
-                                    value = message,
-                                    placeholder = stringResource(R.string.message),
-                                    minLines = 3,
-                                    maxLines = 5,
-                                    shape = RoundedCornerShape(16.dp)
-                                ) {
-                                    message = it
-                                }
-
-                                CustomTextField(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 16.dp)
-                                        .padding(horizontal = 16.dp),
-                                    value = modNote,
-                                    placeholder = stringResource(R.string.mod_note_hint),
-                                    maxLines = 3,
-                                    shape = RoundedCornerShape(16.dp)
-                                ) {
-                                    modNote = it
-                                }
-
-                                SecondaryText(
-                                    stringResource(R.string.mod_note_description),
-                                    modifier = Modifier
-                                        .padding(bottom = 16.dp)
-                                        .padding(horizontal = 20.dp)
-                                )
+                        ModMailBanUserSheetContent(
+                            conversation = conversation,
+                            modMailUser = modMailUser,
+                            isBanningUser = isBanningUser
+                        ) { subreddit, isPermanent, duration, reason, message, modNote ->
+                            if (isBanningUser) {
+                                return@ModMailBanUserSheetContent
                             }
 
-                            FilledLoadingButton(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 16.dp)
-                                    .padding(horizontal = 16.dp),
-                                stringResId = R.string.ban,
-                                isLoading = isBanningUser
-                            ) {
-                                if (isBanningUser) {
-                                    return@FilledLoadingButton
-                                }
+                            isBanningUser = true
 
-                                isBanningUser = true
+                            scope.launch {
+                                val durationInt = duration.toInt()
 
-                                scope.launch {
-                                    val isPermanentTemp = isPermanent
-                                    val durationInt = duration.toInt()
-                                    val reasonTemp = reason
+                                try {
+                                    conversationViewModel.executeUserAction(
+                                        conversation,
+                                        ModUserAction.TEMPBAN(
+                                            subreddit,
+                                            modMailUser.name,
+                                            if (isPermanent) 0 else durationInt,
+                                            message,
+                                            reason,
+                                            modNote
+                                        ),
+                                        getRepository(page)
+                                    )
 
-                                    try {
-                                        conversationViewModel.executeUserAction(
-                                            conversation,
-                                            ModUserAction.TEMPBAN(
-                                                subreddit,
-                                                modMailUser.name,
-                                                if (isPermanentTemp) 0 else durationInt,
-                                                message,
-                                                reasonTemp,
-                                                modNote
-                                            ),
-                                            getRepository(page)
-                                        )
+                                    modMailUser.ban(durationInt, reason, isPermanent)
 
-                                        modMailUser.ban(durationInt, reasonTemp, isPermanentTemp)
+                                    Toast.makeText(
+                                        this@ModMailActivity,
+                                        if (isPermanent) getString(R.string.banned_permanently) else getString(R.string.banned_with_duration, durationInt),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
 
-                                        Toast.makeText(
-                                            this@ModMailActivity,
-                                            if (isPermanentTemp) getString(R.string.banned_permanently) else getString(R.string.banned_with_duration, durationInt),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-
-                                        showBanBottomSheet = false
-                                    } catch (e: Exception) {
-                                        if (e is CancellationException) {
-                                            throw e
-                                        }
-
-                                        e.printStackTrace()
-
-                                        Toast.makeText(this@ModMailActivity, e.message?.let { message ->
-                                            getString(R.string.ban_failed_with_reason, message)
-                                        } ?: getString(R.string.ban_failed), Toast.LENGTH_SHORT).show()
+                                    showBanBottomSheet.value = false
+                                } catch (e: Exception) {
+                                    if (e is CancellationException) {
+                                        throw e
                                     }
 
-                                    isBanningUser = false
+                                    e.printStackTrace()
+
+                                    Toast.makeText(this@ModMailActivity, e.message?.let { message ->
+                                        getString(R.string.ban_failed_with_reason, message)
+                                    } ?: getString(R.string.ban_failed), Toast.LENGTH_SHORT).show()
                                 }
+
+                                isBanningUser = false
                             }
                         }
                     }
                 }
             }
-        } else if (showMuteBottomSheet) {
+        } else if (showMuteBottomSheet.value) {
             navigator.currentDestination?.contentKey?.let { conversation ->
                 modMailUser?.let { modMailUser ->
-                    conversation.owner?.displayName?.let { subreddit ->
-                        var duration by remember { mutableStateOf(getString(R.string.mute_duration_3_days)) }
-                        var durationHour by remember { mutableIntStateOf(72) }
+                    CustomModalBottomSheet(onDismissRequest = { showMuteBottomSheet.value = false }) {
                         var isMutingUser by remember { mutableStateOf(false) }
-                        val muteDurations = stringArrayResource(R.array.mute_user_durations)
-                        val isDurationSpinnerShown = remember { mutableStateOf(false) }
 
-                        CustomModalBottomSheet(onDismissRequest = { showMuteBottomSheet = false }) {
-                            Column {
-                                PrimaryText(
-                                    stringResource(R.string.mute_user, "u/${modMailUser.name}"),
-                                    modifier = Modifier.padding(16.dp),
-                                    fontSize = LocalTypography.current.fontSize.size18,
-                                    fontWeight = FontWeight.Bold
-                                )
-
-                                CustomSpinner(
-                                    modifier = Modifier
-                                        .padding(horizontal = 16.dp),
-                                    isSpinnerShownState = isDurationSpinnerShown,
-                                    options = muteDurations,
-                                    spinnerButtonText = duration,
-                                    optionName = {
-                                        it
-                                    }
-                                ) {
-                                    duration = it
-                                    durationHour = when (it) {
-                                        getString(R.string.mute_duration_3_days) -> 72
-                                        getString(R.string.mute_duration_7_days) -> 168
-                                        getString(R.string.mute_duration_28_days) -> 672
-                                        else -> 72
-                                    }
-                                }
+                        ModMailMuteUserSheetContent(
+                            modMailUser = modMailUser,
+                            isMutingUser = isMutingUser
+                        ) { durationHour ->
+                            if (isMutingUser) {
+                                return@ModMailMuteUserSheetContent
                             }
 
-                            FilledLoadingButton(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                stringResId = R.string.mute,
-                                isLoading = isMutingUser
-                            ) {
-                                if (isMutingUser) {
-                                    return@FilledLoadingButton
-                                }
+                            isMutingUser = true
 
-                                isMutingUser = true
-
-                                scope.launch {
-                                    try {
-                                        if (!conversationViewModel.executeUserAction(
-                                                conversation,
-                                                ModUserAction.MUTE(
-                                                    durationHour
-                                                ),
-                                                getRepository(page)
-                                            )
-                                        ) {
-                                            modMailUser.mute(durationHour)
-                                        }
-
-                                        Toast.makeText(
-                                            this@ModMailActivity,
-                                            getString(R.string.muted_with_duration, durationHour / 24),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-
-                                        showMuteBottomSheet = false
-                                    } catch (e: Exception) {
-                                        if (e is CancellationException) {
-                                            throw e
-                                        }
-
-                                        e.printStackTrace()
-
-                                        Toast.makeText(this@ModMailActivity, e.message?.let { message ->
-                                            getString(R.string.mute_failed_with_reason, message)
-                                        } ?: getString(R.string.mute_failed), Toast.LENGTH_SHORT).show()
+                            scope.launch {
+                                try {
+                                    if (!conversationViewModel.executeUserAction(
+                                            conversation,
+                                            ModUserAction.MUTE(
+                                                durationHour
+                                            ),
+                                            getRepository(page)
+                                        )
+                                    ) {
+                                        modMailUser.mute(durationHour)
                                     }
 
-                                    isMutingUser = false
+                                    Toast.makeText(
+                                        this@ModMailActivity,
+                                        getString(R.string.muted_with_duration, durationHour / 24),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+
+                                    showMuteBottomSheet.value = false
+                                } catch (e: Exception) {
+                                    if (e is CancellationException) {
+                                        throw e
+                                    }
+
+                                    e.printStackTrace()
+
+                                    Toast.makeText(this@ModMailActivity, e.message?.let { message ->
+                                        getString(R.string.mute_failed_with_reason, message)
+                                    } ?: getString(R.string.mute_failed), Toast.LENGTH_SHORT).show()
                                 }
+
+                                isMutingUser = false
                             }
                         }
                     }
@@ -1098,7 +950,7 @@ class ModMailActivity : BaseActivity() {
                             toggleBan = {
                                 if (!it.isBanned()) {
                                     showUserActions.value = false
-                                    showBanBottomSheet = true
+                                    showBanBottomSheet.value = true
                                     return@ModMailUserActionsSheetContent
                                 }
 
@@ -1137,7 +989,7 @@ class ModMailActivity : BaseActivity() {
                             toggleMute = {
                                 if (!it.isMuted()) {
                                     showUserActions.value = false
-                                    showMuteBottomSheet = true
+                                    showMuteBottomSheet.value = true
                                     return@ModMailUserActionsSheetContent
                                 }
 
