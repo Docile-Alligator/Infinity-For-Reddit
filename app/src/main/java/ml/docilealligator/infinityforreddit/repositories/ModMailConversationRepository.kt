@@ -125,33 +125,30 @@ class ModMailConversationRepository(
     }
 
     suspend fun refreshMessagesInConversation(conversation: Conversation) {
-        accessToken?.let { accessToken ->
-            conversation.id?.let { id ->
-                if (_conversationMessagesDataLoadState.value !is DataLoadState.Loading) {
-                    _conversationMessagesDataLoadState.value = DataLoadState.Loading
-                }
+        val accessToken = accessToken ?: throw LoginRequiredError()
+        conversation.id?.let { id ->
+            if (_conversationMessagesDataLoadState.value !is DataLoadState.Loading) {
+                _conversationMessagesDataLoadState.value = DataLoadState.Loading
+            }
 
-                try {
-                    val (updatedConversation, modMailUser) = Conversation.fetchConversation(
-                        oauthRetrofit, accessToken, id
-                    )
+            try {
+                val (updatedConversation, modMailUser) = Conversation.fetchConversation(
+                    oauthRetrofit, accessToken, id
+                )
 
-                    _modMailUser.value = modMailUser
+                _modMailUser.value = modMailUser
 
-                    updateConversation(conversation, updatedConversation)
+                updateConversation(conversation, updatedConversation)
 
-                    _conversationMessagesDataLoadState.value = DataLoadState.Success(Unit)
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                    _conversationMessagesDataLoadState.value = DataLoadState.Error(e.message ?: "Error refreshing the conversation")
+                _conversationMessagesDataLoadState.value = DataLoadState.Success(Unit)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                _conversationMessagesDataLoadState.value = DataLoadState.Error(e.message ?: "Error refreshing the conversation")
 
-                    if (e is CancellationException) {
-                        throw e
-                    }
+                if (e is CancellationException) {
+                    throw e
                 }
             }
-        } ?: run {
-            throw LoginRequiredError()
         }
     }
 
@@ -188,14 +185,11 @@ class ModMailConversationRepository(
     }
 
     suspend fun sendMessage(conversation: Conversation, content: String, isAuthorHidden: Boolean, isInternal: Boolean) {
-        accessToken?.let { accessToken ->
-            conversation.id?.let { id ->
-                Conversation.reply(
-                    oauthRetrofit, accessToken, id, content, isAuthorHidden, isInternal
-                )
-            }
-        } ?: run {
-            throw LoginRequiredError()
+        val accessToken = accessToken ?: throw LoginRequiredError()
+        conversation.id?.let { id ->
+            Conversation.reply(
+                oauthRetrofit, accessToken, id, content, isAuthorHidden, isInternal
+            )
         }
     }
 
@@ -204,37 +198,33 @@ class ModMailConversationRepository(
         modConversationAction: ModConversationAction,
         shouldUpdateState: Boolean
     ) {
-        accessToken?.let { accessToken ->
-            conversation.id?.let { id ->
-                Conversation.executeAction(
-                    oauthRetrofit, accessToken, id, modConversationAction
-                )
+        val accessToken = accessToken ?: throw LoginRequiredError()
+        conversation.id?.let { id ->
+            Conversation.executeAction(
+                oauthRetrofit, accessToken, id, modConversationAction
+            )
 
-                if (shouldUpdateState) {
-                    _conversations.update { items ->
-                        items?.map {
-                            if (it.id == id) {
-                                when (modConversationAction) {
-                                    ModConversationAction.ARCHIVE -> it.copy(isArchived = !it.isArchived)
-                                    ModConversationAction.UNARCHIVE -> it.copy(isArchived = !it.isArchived)
-                                    ModConversationAction.HIGHLIGHT -> it.copy(isHighlighted = it.isHighlighted?.let { !it })
-                                    ModConversationAction.UNHIGHLIGHT -> it.copy(isHighlighted = it.isHighlighted?.let { !it })
-                                    ModConversationAction.READ -> it.copy(isRead = !it.isRead)
-                                    ModConversationAction.UNREAD -> it.copy(isRead = !it.isRead)
-                                    ModConversationAction.FILTER -> it.copy(isFiltered = !it.isFiltered)
-                                    ModConversationAction.UNFILTER -> it.copy(isFiltered = !it.isFiltered)
-                                }
-                            } else {
-                                it
+            if (shouldUpdateState) {
+                _conversations.update { items ->
+                    items?.map {
+                        if (it.id == id) {
+                            when (modConversationAction) {
+                                ModConversationAction.ARCHIVE -> it.copy(isArchived = !it.isArchived)
+                                ModConversationAction.UNARCHIVE -> it.copy(isArchived = !it.isArchived)
+                                ModConversationAction.HIGHLIGHT -> it.copy(isHighlighted = it.isHighlighted?.let { !it })
+                                ModConversationAction.UNHIGHLIGHT -> it.copy(isHighlighted = it.isHighlighted?.let { !it })
+                                ModConversationAction.READ -> it.copy(isRead = !it.isRead)
+                                ModConversationAction.UNREAD -> it.copy(isRead = !it.isRead)
+                                ModConversationAction.FILTER -> it.copy(isFiltered = !it.isFiltered)
+                                ModConversationAction.UNFILTER -> it.copy(isFiltered = !it.isFiltered)
                             }
+                        } else {
+                            it
                         }
                     }
                 }
             }
-        } ?: run {
-            throw LoginRequiredError()
         }
-
     }
 
     // Return true if modMailUser is updated
@@ -243,7 +233,6 @@ class ModMailConversationRepository(
         modUserAction: ModUserAction
     ): Boolean {
         val accessToken = accessToken ?: throw LoginRequiredError()
-
         conversation.id?.let { id ->
             val (updatedConversation, updatedModMailUser) = Conversation.executeUserAction(
                 oauthRetrofit, accessToken, id, modUserAction
