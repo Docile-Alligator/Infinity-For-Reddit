@@ -639,52 +639,48 @@ fun ModActionView(conversation: Conversation, modAction: ModAction) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ModMailUserActionsSheet(
+fun ModMailUserActionsSheetContent(
     modMailUser: ModMailUser,
-    showUserActions: MutableState<Boolean>,
     toggleBan: () -> Unit,
     toggleMute: () -> Unit,
     toggleApproval: () -> Unit
 ) {
-    CustomModalBottomSheet(onDismissRequest = { showUserActions.value = false }) {
-        UserText(
-            "u/${modMailUser.name}",
-            modifier = Modifier.padding(16.dp),
-            fontSize = LocalTypography.current.fontSize.size18,
-            fontWeight = FontWeight.Bold
-        )
+    UserText(
+        "u/${modMailUser.name}",
+        modifier = Modifier.padding(16.dp),
+        fontSize = LocalTypography.current.fontSize.size18,
+        fontWeight = FontWeight.Bold
+    )
 
-        IconTextRowButton(
-            modifier = Modifier.fillMaxWidth(),
-            text = stringResource(if (modMailUser.isBanned()) R.string.unban else R.string.ban),
-            drawableResource = if (modMailUser.isBanned()) R.drawable.ic_unlock_24dp else R.drawable.ic_ban_rounded_24dp
-        ) {
-            toggleBan()
-        }
+    IconTextRowButton(
+        modifier = Modifier.fillMaxWidth(),
+        text = stringResource(if (modMailUser.isBanned()) R.string.unban else R.string.ban),
+        drawableResource = if (modMailUser.isBanned()) R.drawable.ic_unlock_24dp else R.drawable.ic_ban_rounded_24dp
+    ) {
+        toggleBan()
+    }
 
-        IconTextRowButton(
-            modifier = Modifier.fillMaxWidth(),
-            text = stringResource(if (modMailUser.isMuted()) R.string.unmute else R.string.mute),
-            drawableResource = if (modMailUser.isMuted()) R.drawable.ic_unmute_24dp else R.drawable.ic_mute_24dp
-        ) {
-            toggleMute()
-        }
+    IconTextRowButton(
+        modifier = Modifier.fillMaxWidth(),
+        text = stringResource(if (modMailUser.isMuted()) R.string.unmute else R.string.mute),
+        drawableResource = if (modMailUser.isMuted()) R.drawable.ic_unmute_24dp else R.drawable.ic_mute_24dp
+    ) {
+        toggleMute()
+    }
 
-        IconTextRowButton(
-            modifier = Modifier.fillMaxWidth(),
-            text = stringResource(if (modMailUser.isApproved()) R.string.remove_from_approved_users else R.string.approve),
-            drawableResource = if (modMailUser.isApproved()) R.drawable.ic_unapprove_rounded_24dp else R.drawable.ic_approve_rounded_24dp
-        ) {
-            toggleApproval()
-        }
+    IconTextRowButton(
+        modifier = Modifier.fillMaxWidth(),
+        text = stringResource(if (modMailUser.isApproved()) R.string.remove_from_approved_users else R.string.approve),
+        drawableResource = if (modMailUser.isApproved()) R.drawable.ic_unapprove_rounded_24dp else R.drawable.ic_approve_rounded_24dp
+    ) {
+        toggleApproval()
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalGlideComposeApi::class)
+@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
-fun ModMailUserInfoSheet(
+fun ModMailUserInfoSheetContent(
     conversation: Conversation,
     modMailUser: ModMailUser,
     userData: UserData?,
@@ -695,347 +691,345 @@ fun ModMailUserInfoSheet(
 ) {
     val context = LocalContext.current
 
-    CustomModalBottomSheet(onDismissRequest = { showUserInfo.value = false }) {
-        val recentConvos = modMailUser.recentConvos.entries.toList().sortedByDescending { it.value.dateUTC }
-        val recentComments = modMailUser.recentComments.entries.toList().sortedByDescending { it.value.dateUTC }
+    val recentConvos = modMailUser.recentConvos.entries.toList().sortedByDescending { it.value.dateUTC }
+    val recentComments = modMailUser.recentComments.entries.toList().sortedByDescending { it.value.dateUTC }
 
-        LazyColumn {
-            item {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    userData?.let { userData ->
-                        GlideImage(
-                            modifier = Modifier
-                                .size(72.dp),
-                            model = userData.iconUrl,
-                            failure = placeholder(R.drawable.subreddit_default_icon),
-                            contentDescription = stringResource(R.string.content_description_user_avatar)
-                        ) {
-                            it.apply(RequestOptions.bitmapTransform(RoundedCornersTransformation(144, 0)))
+    LazyColumn {
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                userData?.let { userData ->
+                    GlideImage(
+                        modifier = Modifier
+                            .size(72.dp),
+                        model = userData.iconUrl,
+                        failure = placeholder(R.drawable.subreddit_default_icon),
+                        contentDescription = stringResource(R.string.content_description_user_avatar)
+                    ) {
+                        it.apply(RequestOptions.bitmapTransform(RoundedCornersTransformation(144, 0)))
+                    }
+
+                    UserText(
+                        "u/${modMailUser.name}",
+                        modifier = Modifier.padding(16.dp),
+                        fontSize = LocalTypography.current.fontSize.size18,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    CustomFilledButton(
+                        stringResId = R.string.view_profile
+                    ) {
+                        context.startActivity(Intent(context, ViewUserDetailActivity::class.java).apply {
+                            putExtra(ViewUserDetailActivity.EXTRA_USER_NAME_KEY, modMailUser.name)
+                        })
+                        showUserInfo.value = false
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                    ) {
+                        Column {
+                            PrimaryText(
+                                R.string.post_karma,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            PrimaryText(
+                                userData.linkKarma.toString()
+                            )
                         }
 
-                        UserText(
-                            "u/${modMailUser.name}",
-                            modifier = Modifier.padding(16.dp),
-                            fontSize = LocalTypography.current.fontSize.size18,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Spacer(modifier = Modifier.weight(1f))
 
-                        CustomFilledButton(
-                            stringResId = R.string.view_profile
-                        ) {
-                            context.startActivity(Intent(context, ViewUserDetailActivity::class.java).apply {
-                                putExtra(ViewUserDetailActivity.EXTRA_USER_NAME_KEY, modMailUser.name)
-                            })
-                            showUserInfo.value = false
+                        Column {
+                            PrimaryText(
+                                R.string.comment_karma,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            PrimaryText(
+                                userData.commentKarma.toString()
+                            )
                         }
-
-                        Row(
+                    }
+                } ?: run {
+                    ShimmerSurface {
+                        ShimmerContainer(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(16.dp)
                         ) {
-                            Column {
-                                PrimaryText(
-                                    R.string.post_karma,
-                                    fontWeight = FontWeight.Bold
-                                )
-
-                                PrimaryText(
-                                    userData.linkKarma.toString()
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.weight(1f))
-
-                            Column {
-                                PrimaryText(
-                                    R.string.comment_karma,
-                                    fontWeight = FontWeight.Bold
-                                )
-
-                                PrimaryText(
-                                    userData.commentKarma.toString()
-                                )
-                            }
-                        }
-                    } ?: run {
-                        ShimmerSurface {
-                            ShimmerContainer(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .size(72.dp)
-                                            .fillMaxWidth()
-                                            .height(16.dp)
-                                            .background(Color.Gray)
-                                    )
-                                }
-                            }
-
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                UserText(
-                                    "u/${modMailUser.name}",
-                                    modifier = Modifier.padding(16.dp),
-                                    fontSize = LocalTypography.current.fontSize.size18,
-                                    fontWeight = FontWeight.Bold
-                                )
-
-                                CustomFilledButton(
-                                    stringResId = R.string.view_profile
-                                ) {
-                                    context.startActivity(Intent(context, ViewUserDetailActivity::class.java).apply {
-                                        putExtra(ViewUserDetailActivity.EXTRA_USER_NAME_KEY, modMailUser.name)
-                                    })
-                                }
-                            }
-
-                            ShimmerContainer(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                            ) {
-                                Row(
+                                Box(
                                     modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(16.dp)
+                                        .clip(CircleShape)
+                                        .size(72.dp)
+                                        .fillMaxWidth()
+                                        .height(16.dp)
+                                        .background(Color.Gray)
+                                )
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            UserText(
+                                "u/${modMailUser.name}",
+                                modifier = Modifier.padding(16.dp),
+                                fontSize = LocalTypography.current.fontSize.size18,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            CustomFilledButton(
+                                stringResId = R.string.view_profile
+                            ) {
+                                context.startActivity(Intent(context, ViewUserDetailActivity::class.java).apply {
+                                    putExtra(ViewUserDetailActivity.EXTRA_USER_NAME_KEY, modMailUser.name)
+                                })
+                            }
+                        }
+
+                        ShimmerContainer(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(16.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(0.25f)
                                 ) {
-                                    Column(
+                                    Box(
                                         modifier = Modifier
-                                            .weight(0.25f)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(16.dp))
-                                                .fillMaxWidth()
-                                                .height(18.dp)
-                                                .background(Color.Gray)
-                                        )
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .fillMaxWidth()
+                                            .height(18.dp)
+                                            .background(Color.Gray)
+                                    )
 
-                                        Spacer(modifier = Modifier.height(8.dp))
+                                    Spacer(modifier = Modifier.height(8.dp))
 
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(16.dp))
-                                                .fillMaxWidth()
-                                                .height(18.dp)
-                                                .background(Color.Gray)
-                                        )
-                                    }
-
-                                    Spacer(modifier = Modifier.weight(0.5f))
-
-                                    Column(
+                                    Box(
                                         modifier = Modifier
-                                            .fillMaxHeight()
-                                            .weight(0.25f)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .fillMaxWidth()
-                                                .height(18.dp)
-                                                .background(Color.Gray)
-                                        )
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .fillMaxWidth()
+                                            .height(18.dp)
+                                            .background(Color.Gray)
+                                    )
+                                }
 
-                                        Spacer(modifier = Modifier.height(8.dp))
+                                Spacer(modifier = Modifier.weight(0.5f))
 
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .fillMaxWidth()
-                                                .height(18.dp)
-                                                .background(Color.Gray)
-                                        )
-                                    }
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .weight(0.25f)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .fillMaxWidth()
+                                            .height(18.dp)
+                                            .background(Color.Gray)
+                                    )
+
+                                    Spacer(modifier = Modifier.height(8.dp))
+
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .fillMaxWidth()
+                                            .height(18.dp)
+                                            .background(Color.Gray)
+                                    )
                                 }
                             }
                         }
                     }
+                }
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 16.dp)
-                            .padding(horizontal = 16.dp)
-                    ) {
-                        conversation.owner?.let { owner ->
-                            owner.displayName?.let { subreddit ->
-                                if (owner.type.equals("subreddit")) {
-                                    PrimaryText(
-                                        stringResource(R.string.subreddit_activity, subreddit),
-                                        modifier = Modifier
-                                            .padding(bottom = 8.dp),
-                                        fontSize = LocalTypography.current.fontSize.size20
-                                    )
-                                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp)
+                        .padding(horizontal = 16.dp)
+                ) {
+                    conversation.owner?.let { owner ->
+                        owner.displayName?.let { subreddit ->
+                            if (owner.type.equals("subreddit")) {
+                                PrimaryText(
+                                    stringResource(R.string.subreddit_activity, subreddit),
+                                    modifier = Modifier
+                                        .padding(bottom = 8.dp),
+                                    fontSize = LocalTypography.current.fontSize.size20
+                                )
                             }
                         }
+                    }
 
-                        Row(
-                            modifier = Modifier.padding(top = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            PrimaryIcon(
-                                modifier = Modifier.size(24.dp),
-                                drawableId = if (modMailUser.isApproved()) R.drawable.ic_approved_user_rounded_24dp else R.drawable.ic_disapproved_user_rounded_24dp,
-                                contentDescription = stringResource(R.string.content_description_approval_info_icon)
-                            )
+                    Row(
+                        modifier = Modifier.padding(top = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        PrimaryIcon(
+                            modifier = Modifier.size(24.dp),
+                            drawableId = if (modMailUser.isApproved()) R.drawable.ic_approved_user_rounded_24dp else R.drawable.ic_disapproved_user_rounded_24dp,
+                            contentDescription = stringResource(R.string.content_description_approval_info_icon)
+                        )
 
-                            Spacer(modifier = Modifier.width(16.dp))
+                        Spacer(modifier = Modifier.width(16.dp))
 
+                        PrimaryText(
+                            if (modMailUser.isApproved()) R.string.approved_user else R.string.not_approved_user
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.padding(top = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        PrimaryIcon(
+                            modifier = Modifier.size(24.dp),
+                            drawableId = if (modMailUser.isBanned()) R.drawable.ic_ban_rounded_24dp else R.drawable.ic_check_circle_day_night_24dp,
+                            contentDescription = stringResource(R.string.content_description_ban_info_icon)
+                        )
+
+                        Spacer(modifier = Modifier.width(16.dp))
+
+                        if (modMailUser.isBanned()) {
+                            val bannedUntil = remember { getFormattedTime(modMailUser.banStatus.endDateUTC, timeFormatPattern) }
+
+                            Column {
+                                PrimaryText(
+                                    R.string.banned_user
+                                )
+
+                                PrimaryText(
+                                    if (modMailUser.banStatus.isPermanent) {
+                                        stringResource(R.string.permanent)
+                                    } else {
+                                        stringResource(R.string.banned_until, bannedUntil)
+                                    }
+                                )
+
+                                PrimaryText(
+                                    stringResource(R.string.ban_reason, modMailUser.banStatus.reason)
+                                )
+                            }
+                        } else {
                             PrimaryText(
-                                if (modMailUser.isApproved()) R.string.approved_user else R.string.not_approved_user
+                                R.string.not_banned_user
                             )
                         }
+                    }
 
-                        Row(
-                            modifier = Modifier.padding(top = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            PrimaryIcon(
-                                modifier = Modifier.size(24.dp),
-                                drawableId = if (modMailUser.isBanned()) R.drawable.ic_ban_rounded_24dp else R.drawable.ic_check_circle_day_night_24dp,
-                                contentDescription = stringResource(R.string.content_description_ban_info_icon)
-                            )
+                    Row(
+                        modifier = Modifier.padding(top = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        PrimaryIcon(
+                            modifier = Modifier.size(24.dp),
+                            drawableId = if (modMailUser.isMuted()) R.drawable.ic_mute_24dp else R.drawable.ic_unmute_24dp,
+                            contentDescription = stringResource(R.string.content_description_mute_info_icon)
+                        )
 
-                            Spacer(modifier = Modifier.width(16.dp))
+                        Spacer(modifier = Modifier.width(16.dp))
 
-                            if (modMailUser.isBanned()) {
-                                val bannedUntil = remember { getFormattedTime(modMailUser.banStatus.endDateUTC, timeFormatPattern) }
+                        Column {
+                            if (modMailUser.isMuted()) {
+                                PrimaryText(
+                                    R.string.muted_user
+                                )
 
-                                Column {
-                                    PrimaryText(
-                                        R.string.banned_user
-                                    )
-
-                                    PrimaryText(
-                                        if (modMailUser.banStatus.isPermanent) {
-                                            stringResource(R.string.permanent)
-                                        } else {
-                                            stringResource(R.string.banned_until, bannedUntil)
-                                        }
-                                    )
+                                modMailUser.muteStatus.endDate?.let {
+                                    val mutedUntil = remember { getFormattedTime(modMailUser.muteStatus.endDateUTC, timeFormatPattern) }
 
                                     PrimaryText(
-                                        stringResource(R.string.ban_reason, modMailUser.banStatus.reason)
+                                        stringResource(R.string.muted_until, mutedUntil)
                                     )
                                 }
                             } else {
                                 PrimaryText(
-                                    R.string.not_banned_user
+                                    R.string.not_muted_user
                                 )
                             }
-                        }
 
-                        Row(
-                            modifier = Modifier.padding(top = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            PrimaryIcon(
-                                modifier = Modifier.size(24.dp),
-                                drawableId = if (modMailUser.isMuted()) R.drawable.ic_mute_24dp else R.drawable.ic_unmute_24dp,
-                                contentDescription = stringResource(R.string.content_description_mute_info_icon)
+                            PrimaryText(
+                                stringResource(R.string.mute_count_info, modMailUser.muteStatus.muteCount)
                             )
-
-                            Spacer(modifier = Modifier.width(16.dp))
-
-                            Column {
-                                if (modMailUser.isMuted()) {
-                                    PrimaryText(
-                                        R.string.muted_user
-                                    )
-
-                                    modMailUser.muteStatus.endDate?.let {
-                                        val mutedUntil = remember { getFormattedTime(modMailUser.muteStatus.endDateUTC, timeFormatPattern) }
-
-                                        PrimaryText(
-                                            stringResource(R.string.muted_until, mutedUntil)
-                                        )
-                                    }
-                                } else {
-                                    PrimaryText(
-                                        R.string.not_muted_user
-                                    )
-                                }
-
-                                PrimaryText(
-                                    stringResource(R.string.mute_count_info, modMailUser.muteStatus.muteCount)
-                                )
-                            }
                         }
                     }
                 }
             }
+        }
 
-            if (recentConvos.isNotEmpty()) {
-                item {
-                    PrimaryText(
-                        R.string.recent_conversations,
-                        modifier = Modifier
-                            .padding(top = 32.dp, bottom = 4.dp)
-                            .padding(horizontal = 16.dp),
-                        fontSize = LocalTypography.current.fontSize.size20
-                    )
-                }
-
-                items(
-                    count = recentConvos.size,
-                    contentType = { _ -> 1 },
-                    key = { index -> recentConvos[index].value.id }
-                ) { index: Int ->
-                    RecentConvoView(recentConvos[index].value) {
-                        context.startActivity(Intent(context,
-                            LinkResolverActivity::class.java).apply {
-                            setData(recentConvos[index].value.permalink.toUri())
-                        })
-                    }
-                }
+        if (recentConvos.isNotEmpty()) {
+            item {
+                PrimaryText(
+                    R.string.recent_conversations,
+                    modifier = Modifier
+                        .padding(top = 32.dp, bottom = 4.dp)
+                        .padding(horizontal = 16.dp),
+                    fontSize = LocalTypography.current.fontSize.size20
+                )
             }
 
-            if (recentComments.isNotEmpty()) {
-                item {
-                    PrimaryText(
-                        R.string.recent_comments,
-                        modifier = Modifier
-                            .padding(top = 32.dp, bottom = 4.dp)
-                            .padding(horizontal = 16.dp),
-                        fontSize = LocalTypography.current.fontSize.size20
-                    )
-                }
-
-                items(
-                    count = recentComments.size,
-                    contentType = { _ -> 1 },
-                    key = { index -> recentComments[index].key }
-                ) { index: Int ->
-                    RecentCommentView(recentComments[index].value, markwon, markwonAdapter) {
-                        context.startActivity(
-                            Intent(context, LinkResolverActivity::class.java).apply {
-                                setData(recentComments[index].value.permalink.toUri())
-                            }
-                        )
-                    }
+            items(
+                count = recentConvos.size,
+                contentType = { _ -> 1 },
+                key = { index -> recentConvos[index].value.id }
+            ) { index: Int ->
+                RecentConvoView(recentConvos[index].value) {
+                    context.startActivity(Intent(context,
+                        LinkResolverActivity::class.java).apply {
+                        setData(recentConvos[index].value.permalink.toUri())
+                    })
                 }
             }
+        }
 
-            if (modMailUser.recentConvos.isNotEmpty() || modMailUser.recentComments.isNotEmpty()) {
-                item {
-                    Spacer(modifier = Modifier.height(12.dp))
+        if (recentComments.isNotEmpty()) {
+            item {
+                PrimaryText(
+                    R.string.recent_comments,
+                    modifier = Modifier
+                        .padding(top = 32.dp, bottom = 4.dp)
+                        .padding(horizontal = 16.dp),
+                    fontSize = LocalTypography.current.fontSize.size20
+                )
+            }
+
+            items(
+                count = recentComments.size,
+                contentType = { _ -> 1 },
+                key = { index -> recentComments[index].key }
+            ) { index: Int ->
+                RecentCommentView(recentComments[index].value, markwon, markwonAdapter) {
+                    context.startActivity(
+                        Intent(context, LinkResolverActivity::class.java).apply {
+                            setData(recentComments[index].value.permalink.toUri())
+                        }
+                    )
                 }
+            }
+        }
+
+        if (modMailUser.recentConvos.isNotEmpty() || modMailUser.recentComments.isNotEmpty()) {
+            item {
+                Spacer(modifier = Modifier.height(12.dp))
             }
         }
     }

@@ -48,14 +48,16 @@ import ml.docilealligator.infinityforreddit.account.Account
 import ml.docilealligator.infinityforreddit.bottomsheetfragments.UrlMenuBottomSheetFragment
 import ml.docilealligator.infinityforreddit.composescreens.ConversationDetailsView
 import ml.docilealligator.infinityforreddit.composescreens.ConversationInfoSheet
-import ml.docilealligator.infinityforreddit.composescreens.ModMailUserActionsSheet
-import ml.docilealligator.infinityforreddit.composescreens.ModMailUserInfoSheet
+import ml.docilealligator.infinityforreddit.composescreens.ModMailUserActionsSheetContent
+import ml.docilealligator.infinityforreddit.composescreens.ModMailUserInfoSheetContent
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper
 import ml.docilealligator.infinityforreddit.customviews.compose.AppTheme
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomFilledButton
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomLoadingIndicator
+import ml.docilealligator.infinityforreddit.customviews.compose.CustomModalBottomSheet
 import ml.docilealligator.infinityforreddit.customviews.compose.EmptyPage
 import ml.docilealligator.infinityforreddit.customviews.compose.LocalAppTheme
+import ml.docilealligator.infinityforreddit.customviews.compose.ModalBottomSheetLoadingPlaceholder
 import ml.docilealligator.infinityforreddit.customviews.compose.PrimaryText
 import ml.docilealligator.infinityforreddit.customviews.compose.ThemedTopAppBar
 import ml.docilealligator.infinityforreddit.customviews.compose.ToolbarIcon
@@ -368,43 +370,50 @@ class ModMailSingleConversationActivity : BaseActivity() {
                                 )
                             }
                         } else if (showUserActions.value) {
-                            modMailUser?.let {
-                                ModMailUserActionsSheet(
-                                    modMailUser = it,
-                                    showUserActions = showUserActions,
-                                    toggleBan = {
+                            CustomModalBottomSheet(onDismissRequest = { showUserActions.value = false }) {
+                                modMailUser?.let {
+                                    ModMailUserActionsSheetContent(
+                                        modMailUser = it,
+                                        toggleBan = {
 
-                                    },
-                                    toggleMute = {
+                                        },
+                                        toggleMute = {
 
-                                    },
-                                    toggleApproval = {
+                                        },
+                                        toggleApproval = {
 
-                                    }
-                                )
+                                        }
+                                    )
+                                } ?: run {
+                                    ModalBottomSheetLoadingPlaceholder()
+                                }
                             }
                         } else if (showUserInfo.value) {
                             conversation?.let { conversation ->
-                                modMailUser?.let { modMailUser ->
-                                    val userData by viewModel.userData.collectAsStateWithLifecycle()
+                                CustomModalBottomSheet(onDismissRequest = { showUserInfo.value = false }) {
+                                    modMailUser?.let { modMailUser ->
+                                        val userData by viewModel.userData.collectAsStateWithLifecycle()
 
-                                    val markwonAdapter = remember {
-                                        MarkdownUtils.createCustomTablesAdapter(this@ModMailSingleConversationActivity)
+                                        val markwonAdapter = remember {
+                                            MarkdownUtils.createCustomTablesAdapter(this@ModMailSingleConversationActivity)
+                                        }
+
+                                        LaunchedEffect(Unit) {
+                                            viewModel.loadUserData(modMailUser.name)
+                                        }
+
+                                        ModMailUserInfoSheetContent(
+                                            conversation = conversation,
+                                            modMailUser = modMailUser,
+                                            userData = userData,
+                                            markwon = markwon,
+                                            markwonAdapter = markwonAdapter,
+                                            timeFormatPattern = mTimeFormatPattern,
+                                            showUserInfo = showUserInfo
+                                        )
+                                    } ?: run {
+                                        ModalBottomSheetLoadingPlaceholder()
                                     }
-
-                                    LaunchedEffect(Unit) {
-                                        viewModel.loadUserData(modMailUser.name)
-                                    }
-
-                                    ModMailUserInfoSheet(
-                                        conversation = conversation,
-                                        modMailUser = modMailUser,
-                                        userData = userData,
-                                        markwon = markwon,
-                                        markwonAdapter = markwonAdapter,
-                                        timeFormatPattern = mTimeFormatPattern,
-                                        showUserInfo = showUserInfo
-                                    )
                                 }
                             }
                         }
