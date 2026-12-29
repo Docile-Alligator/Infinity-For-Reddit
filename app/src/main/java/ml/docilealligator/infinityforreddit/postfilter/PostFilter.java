@@ -146,10 +146,10 @@ public class PostFilter implements Parcelable {
         if (postFilter.minVote > 0 && post.getVoteType() + post.getScore() < postFilter.minVote) {
             return false;
         }
-        if (postFilter.maxComments > 0 && post.getNComments() > postFilter.maxComments) {
+        if (postFilter.maxComments >= 0 && post.getNComments() > postFilter.maxComments) {
             return false;
         }
-        if (postFilter.minComments > 0 && post.getNComments() < postFilter.minComments) {
+        if (postFilter.minComments >= 0 && post.getNComments() < postFilter.minComments) {
             return false;
         }
         if (postFilter.onlyNSFW && !post.isNSFW()) {
@@ -353,8 +353,14 @@ public class PostFilter implements Parcelable {
         for (PostFilter p : postFilterList) {
             postFilter.maxVote = Math.min(p.maxVote, postFilter.maxVote);
             postFilter.minVote = Math.max(p.minVote, postFilter.minVote);
-            postFilter.maxComments = Math.min(p.maxComments, postFilter.maxComments);
-            postFilter.minComments = Math.max(p.minComments, postFilter.minComments);
+            if (p.maxComments >= 0) {
+                postFilter.maxComments = postFilter.maxComments >= 0
+                        ? Math.min(p.maxComments, postFilter.maxComments)
+                        : p.maxComments;
+            }
+            if (p.minComments >= 0) {
+                postFilter.minComments = Math.max(p.minComments, postFilter.minComments);
+            }
             postFilter.maxAwards = Math.min(p.maxAwards, postFilter.maxAwards);
             postFilter.minAwards = Math.max(p.minAwards, postFilter.minAwards);
 
