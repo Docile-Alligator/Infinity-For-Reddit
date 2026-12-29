@@ -51,8 +51,8 @@ public class ParsePost {
                         continue;
                     }
                     JSONObject data = allPostsData.getJSONObject(i).getJSONObject(JSONUtils.DATA_KEY);
-                    Post post = parseBasicData(data);
-                    if (PostFilter.isPostAllowed(post, postFilter)) {
+                    Post post = parseFilteredPost(data, postFilter);
+                    if (post != null) {
                         newPosts.add(post);
                         newPostsIds.add(post.getId());
                     }
@@ -149,6 +149,12 @@ public class ParsePost {
 
     @WorkerThread
     public static Post parseBasicData(JSONObject data) throws JSONException {
+        return parseFilteredPost(data, null);
+    }
+
+    @WorkerThread
+    @Nullable
+    public static Post parseFilteredPost(JSONObject data, @Nullable PostFilter postFilter) throws JSONException {
         String id = data.getString(JSONUtils.ID_KEY);
         String fullName = data.getString(JSONUtils.NAME_KEY);
         String subredditName = data.getString(JSONUtils.SUBREDDIT_KEY);
@@ -209,18 +215,28 @@ public class ParsePost {
 
         StringBuilder postFlairHTMLBuilder = new StringBuilder();
         String flair = "";
+        String flairText = null;
         if (data.has(JSONUtils.LINK_FLAIR_RICHTEXT_KEY)) {
             JSONArray flairArray = data.getJSONArray(JSONUtils.LINK_FLAIR_RICHTEXT_KEY);
+            StringBuilder plainText = postFilter != null && postFilter.hasFlairFilter() ? new StringBuilder() : null;
+            boolean hasEmoji = false;
             for (int i = 0; i < flairArray.length(); i++) {
                 JSONObject flairObject = flairArray.getJSONObject(i);
                 String e = flairObject.getString(JSONUtils.E_KEY);
                 if (e.equals("text")) {
-                    postFlairHTMLBuilder.append(Html.escapeHtml(flairObject.getString(JSONUtils.T_KEY)));
+                    String text = flairObject.getString(JSONUtils.T_KEY);
+                    postFlairHTMLBuilder.append(Html.escapeHtml(text));
+                    if (plainText != null) plainText.append(text);
                 } else if (e.equals("emoji")) {
                     postFlairHTMLBuilder.append("<img src=\"").append(Html.escapeHtml(flairObject.getString(JSONUtils.U_KEY))).append("\">");
+                    hasEmoji = true;
+                    if (plainText != null) plainText.append(' ');
                 }
             }
             flair = postFlairHTMLBuilder.toString();
+            if (hasEmoji && plainText != null) {
+                flairText = plainText.toString().trim().replaceAll(" +", " ");
+            }
         }
 
         if (flair.equals("") && data.has(JSONUtils.LINK_FLAIR_TEXT_KEY) && !data.isNull(JSONUtils.LINK_FLAIR_TEXT_KEY)) {
@@ -257,6 +273,7 @@ public class ParsePost {
         }
 
         Map<String, MediaMetadata> mediaMetadataMap = JSONUtils.parseMediaMetadata(data);
+        Post post;
         if (data.has(JSONUtils.CROSSPOST_PARENT_LIST)) {
             //Cross post
             //data.getJSONArray(JSONUtils.CROSSPOST_PARENT_LIST).getJSONObject(0) out of bounds????????????
@@ -281,7 +298,7 @@ public class ParsePost {
 
             data = data.getJSONArray(JSONUtils.CROSSPOST_PARENT_LIST).getJSONObject(0);
             Post crosspostParent = parseBasicData(data);
-            Post post = parseData(data, permalink, id, fullName, subredditName, subredditNamePrefixed,
+            post = parseData(data, permalink, id, fullName, subredditName, subredditNamePrefixed,
                     subredditIconUrl, author, authorFullname, authorFlair, authorFlairHTMLBuilder.toString(),
                     postTime, title, previews, mediaMetadataMap,
                     score, voteType, nComments, upvoteRatio, flair, hidden,
@@ -289,9 +306,8 @@ public class ParsePost {
                     true, canModPost, approved, approvedAtUTC, approvedBy, spam, distinguished,
                     suggestedSort, thumbnailUrl);
             post.setCrosspostParentId(crosspostParent.getId());
-            return post;
         } else {
-            return parseData(data, permalink, id, fullName, subredditName, subredditNamePrefixed,
+            post = parseData(data, permalink, id, fullName, subredditName, subredditNamePrefixed,
                     subredditIconUrl, author, authorFullname, authorFlair, authorFlairHTMLBuilder.toString(),
                     postTime, title, previews, mediaMetadataMap,
                     score, voteType, nComments, upvoteRatio, flair, hidden,
@@ -299,6 +315,7 @@ public class ParsePost {
                     false, canModPost, approved, approvedAtUTC, approvedBy, spam, distinguished,
                     suggestedSort, thumbnailUrl);
         }
+        return PostFilter.isPostAllowed(post, postFilter, flairText) ? post : null;
     }
 
     @OptIn(markerClass = UnstableApi.class)
