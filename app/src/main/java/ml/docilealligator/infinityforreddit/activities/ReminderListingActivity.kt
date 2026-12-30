@@ -449,9 +449,10 @@ class ReminderListingActivity : BaseActivity() {
             modifier = modifier
                 .fillMaxSize(1f)
                 .clip(RoundedCornerShape(16.dp))
-                .clickable {
-                    onClick()
-                }
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick
+                )
                 .background(Color(LocalAppTheme.current.filledCardViewBackgroundColor))
                 .padding(16.dp)
         ) {
