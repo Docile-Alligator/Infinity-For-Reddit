@@ -178,10 +178,12 @@ class ModMailActivity : BaseActivity() {
     lateinit var mTimeFormatPattern: String
 
     companion object {
+        private const val EXTRA_MOD_MAIL_STATE_RAW_VALUE = "EMMSRV"
         private const val EXTRA_NEW_ACCOUNT_NAME = "ENAN"
 
-        fun getModMailActivityIntent(context: Context, newAccountName: String?): Intent {
+        fun getModMailActivityIntent(context: Context, modMailStateRawValue: String?, newAccountName: String?): Intent {
             return Intent(context, ModMailActivity::class.java).apply {
+                putExtra(EXTRA_MOD_MAIL_STATE_RAW_VALUE, modMailStateRawValue)
                 putExtra(EXTRA_NEW_ACCOUNT_NAME, newAccountName)
             }
         }
@@ -192,6 +194,7 @@ class ModMailActivity : BaseActivity() {
 
         super.onCreate(savedInstanceState)
 
+        val modMailStateRawValue = intent.getStringExtra(EXTRA_MOD_MAIL_STATE_RAW_VALUE)
         val newAccountName = intent.getStringExtra(EXTRA_NEW_ACCOUNT_NAME)
 
         if (accessToken == null && newAccountName == null) {
@@ -209,7 +212,8 @@ class ModMailActivity : BaseActivity() {
         }
 
         conversationViewModel = ViewModelProvider.create(this, ModMailConversationViewModel.Factory(
-            mRedditDataRoomDatabase, mOauthRetrofit, accessToken, mSharedPreferences))[ModMailConversationViewModel::class]
+            mRedditDataRoomDatabase, mOauthRetrofit, accessToken, mSharedPreferences,
+            ModMailState.fromString(modMailStateRawValue)))[ModMailConversationViewModel::class]
 
         newAccountName?.let {
             if (accountName == Account.ANONYMOUS_ACCOUNT || accountName != it) {

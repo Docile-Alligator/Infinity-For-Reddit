@@ -29,12 +29,13 @@ class ModMailConversationViewModel(
     private val redditRoomDatabase: RedditDataRoomDatabase,
     private val oauthRetrofit: Retrofit,
     private var accessToken: String?,
-    private val sharedPreferences: SharedPreferences
+    private val sharedPreferences: SharedPreferences,
+    initialState: ModMailState
 ) : ViewModel() {
     private val _isSwitchingAccount = MutableStateFlow(false)
     val isSwitchingAccount = _isSwitchingAccount.asStateFlow()
 
-    private val _currentState = MutableStateFlow(ModMailState.ALL)
+    private val _currentState = MutableStateFlow(initialState)
     val currentState: StateFlow<ModMailState> = _currentState.asStateFlow()
 
     private val _commaDelimitedSubreddits = MutableStateFlow("")
@@ -283,10 +284,11 @@ class ModMailConversationViewModel(
         private val redditRoomDatabase: RedditDataRoomDatabase,
         private val oauthRetrofit: Retrofit,
         private val accessToken: String?,
-        private val sharedPreferences: SharedPreferences
+        private val sharedPreferences: SharedPreferences,
+        private val initialState: ModMailState
     ) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return ModMailConversationViewModel(redditRoomDatabase, oauthRetrofit, accessToken, sharedPreferences) as T
+            return ModMailConversationViewModel(redditRoomDatabase, oauthRetrofit, accessToken, sharedPreferences, initialState) as T
         }
     }
 }

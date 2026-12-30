@@ -98,6 +98,7 @@ class ModMailSingleConversationActivity : BaseActivity() {
 
     companion object {
         private const val EXTRA_MOD_MAIL_ID = "EMMI"
+        private const val EXTRA_MESSAGE_ID = "EMI"
         private const val EXTRA_NEW_ACCOUNT_NAME = "ENAN"
 
         fun startModMailSingleConversationActivity(context: Context, modMailId: String) {
@@ -108,9 +109,19 @@ class ModMailSingleConversationActivity : BaseActivity() {
             )
         }
 
-        fun getModMailSingleConversationActivityIntent(context: Context, modMailId: String, newAccountName: String?): Intent {
+        fun startModMailSingleConversationActivity(context: Context, modMailId: String, messageId: String?) {
+            context.startActivity(
+                Intent(context, ModMailSingleConversationActivity::class.java).apply {
+                    putExtra(EXTRA_MOD_MAIL_ID, modMailId)
+                    putExtra(EXTRA_MESSAGE_ID, messageId)
+                }
+            )
+        }
+
+        fun getModMailSingleConversationActivityIntent(context: Context, modMailId: String, messageId: String? = null, newAccountName: String?): Intent {
             return Intent(context, ModMailSingleConversationActivity::class.java).apply {
                 putExtra(EXTRA_MOD_MAIL_ID, modMailId)
+                putExtra(EXTRA_MESSAGE_ID, messageId)
                 putExtra(EXTRA_NEW_ACCOUNT_NAME, newAccountName)
             }
         }
@@ -123,6 +134,7 @@ class ModMailSingleConversationActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
 
         val modMailId = intent.getStringExtra(EXTRA_MOD_MAIL_ID) ?: ""
+        val modMailMessageId = intent.getStringExtra(EXTRA_MESSAGE_ID) ?: ""
         val newAccountName = intent.getStringExtra(EXTRA_NEW_ACCOUNT_NAME)
 
         if (accessToken == null && newAccountName == null) {

@@ -29,6 +29,7 @@ import ml.docilealligator.infinityforreddit.Infinity;
 import ml.docilealligator.infinityforreddit.R;
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper;
 import ml.docilealligator.infinityforreddit.utils.SharedPreferencesUtils;
+import ml.docilealligator.infinityforreddit.viewmodels.ModMailState;
 import okhttp3.Call;
 import okhttp3.Callback;
 import okhttp3.Request;
@@ -70,7 +71,10 @@ public class LinkResolverActivity extends AppCompatActivity {
     CustomThemeWrapper mCustomThemeWrapper;
 
     private Uri getRedditUriByPath(String path) {
-        if (path.charAt(0) != '/') {
+        Uri possibleUri = Uri.parse("https://" + path);
+        if (!(possibleUri.getScheme() == null && possibleUri.getHost() == null)) {
+            return possibleUri;
+        } else if (path.charAt(0) != '/') {
             return Uri.parse("https://www.reddit.com/" + path);
         } else {
             return Uri.parse("https://www.reddit.com" + path);
@@ -302,9 +306,19 @@ public class LinkResolverActivity extends AppCompatActivity {
                                         deepLinkError(uri);
                                     }
                                 });
-                            } else if (segments.size() == 3 && segments.get(0).equals("mail") && segments.get(1).equals("perma")) {
+                            } else if ((segments.size() == 3 || segments.size() == 4) && segments.get(0).equals("mail")) {
+                                // segments.get(1) will be one of ModMailState. It might also be perma.
                                 String modMailId = segments.get(2);
-                                ModMailSingleConversationActivity.Companion.startModMailSingleConversationActivity(this, modMailId);
+                                String messageId = segments.size() == 4 ? segments.get(3) : null;
+                                ModMailSingleConversationActivity.Companion.startModMailSingleConversationActivity(
+                                        this, modMailId, messageId
+                                );
+                            } else if (segments.size() == 2 && segments.get(0).equals("mail")) {
+                                startActivity(
+                                        ModMailActivity.Companion.getModMailActivityIntent(
+                                                this, segments.get(1), null
+                                        )
+                                );
                             } else {
                                 deepLinkError(uri);
                             }

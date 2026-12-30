@@ -72,7 +72,7 @@ fun sendModMailNotifications(
                         val pendingIntent = PendingIntent.getActivity(
                             context,
                             notificationId,
-                            getModMailSingleConversationActivityIntent(context, conversationId, accountName),
+                            getModMailSingleConversationActivityIntent(context, modMailId = conversationId, newAccountName = accountName),
                             pendingIntentFlags
                         )
                         builder.setContentIntent(pendingIntent)
@@ -109,7 +109,7 @@ fun sendModMailNotifications(
 
         val summaryId = NotificationUtils.getSummaryIdUnreadModMail(accountIndex)
 
-        val summaryIntent = getModMailActivityIntent(context, accountName)
+        val summaryIntent = getModMailActivityIntent(context, null, accountName)
         val summaryPendingIntent = PendingIntent.getActivity(
             context,
             summaryId,
