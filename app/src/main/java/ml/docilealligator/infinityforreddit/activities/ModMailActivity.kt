@@ -111,7 +111,7 @@ import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.account.Account
 import ml.docilealligator.infinityforreddit.activities.CreateModMailConversationActivity.Companion.startCreateModMailConversationActivity
 import ml.docilealligator.infinityforreddit.bottomsheetfragments.UrlMenuBottomSheetFragment
-import ml.docilealligator.infinityforreddit.composescreens.ConversationActionsSheet
+import ml.docilealligator.infinityforreddit.composescreens.ConversationActionsSheetContent
 import ml.docilealligator.infinityforreddit.composescreens.ConversationDetailsView
 import ml.docilealligator.infinityforreddit.composescreens.ConversationInfoSheet
 import ml.docilealligator.infinityforreddit.composescreens.ModMailBanUserSheetContent
@@ -678,142 +678,143 @@ class ModMailActivity : BaseActivity() {
                                 }
                             } else if (conversationForActionsSheetState.value != null) {
                                 conversationForActionsSheetState.value?.let {
-                                    ConversationActionsSheet(
-                                        conversation = it,
-                                        onDismissRequest = { conversationForActionsSheetState.value = null },
-                                        onToggleArchive = {
-                                            scope.launch {
-                                                try {
-                                                    val currentPage = selectedTabIndex
-                                                    conversationViewModel.executeModConversationAction(
-                                                        it,
-                                                        if (it.isArchived) ModConversationAction.UNARCHIVE else ModConversationAction.ARCHIVE,
-                                                        getRepository(selectedTabIndex)
-                                                    )
+                                    CustomModalBottomSheet(onDismissRequest = { conversationForActionsSheetState.value = null }) {
+                                        ConversationActionsSheetContent(
+                                            conversation = it,
+                                            onToggleArchive = {
+                                                scope.launch {
+                                                    try {
+                                                        val currentPage = selectedTabIndex
+                                                        conversationViewModel.executeModConversationAction(
+                                                            it,
+                                                            if (it.isArchived) ModConversationAction.UNARCHIVE else ModConversationAction.ARCHIVE,
+                                                            getRepository(selectedTabIndex)
+                                                        )
 
-                                                    Toast.makeText(
-                                                        this@ModMailActivity,
-                                                        getString(if (it.isArchived) R.string.unarchived else R.string.archived),
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
+                                                        Toast.makeText(
+                                                            this@ModMailActivity,
+                                                            getString(if (it.isArchived) R.string.unarchived else R.string.archived),
+                                                            Toast.LENGTH_SHORT
+                                                        ).show()
 
-                                                    it.isArchived = !it.isArchived
+                                                        it.isArchived = !it.isArchived
 
-                                                    refreshConversationMessagesTriggers[currentPage].value = !refreshConversationMessagesTriggers[currentPage].value
-                                                } catch (e: Exception) {
-                                                    if (e is CancellationException) {
-                                                        throw e
+                                                        refreshConversationMessagesTriggers[currentPage].value = !refreshConversationMessagesTriggers[currentPage].value
+                                                    } catch (e: Exception) {
+                                                        if (e is CancellationException) {
+                                                            throw e
+                                                        }
+
+                                                        e.printStackTrace()
+
+                                                        Toast.makeText(this@ModMailActivity, e.message?.let { message ->
+                                                            getString(if (it.isArchived) R.string.unarchive_failed_with_reason else R.string.archive_failed_with_reason, message)
+                                                        } ?: getString(if (it.isArchived) R.string.unarchive_failed else R.string.archive_failed), Toast.LENGTH_SHORT).show()
                                                     }
-
-                                                    e.printStackTrace()
-
-                                                    Toast.makeText(this@ModMailActivity, e.message?.let { message ->
-                                                        getString(if (it.isArchived) R.string.unarchive_failed_with_reason else R.string.archive_failed_with_reason, message)
-                                                    } ?: getString(if (it.isArchived) R.string.unarchive_failed else R.string.archive_failed), Toast.LENGTH_SHORT).show()
                                                 }
-                                            }
 
-                                            conversationForActionsSheetState.value = null
-                                        },
-                                        onToggleHighlight = {
-                                            scope.launch {
-                                                try {
-                                                    val currentPage = selectedTabIndex
-                                                    conversationViewModel.executeModConversationAction(
-                                                        it,
-                                                        if (it.isHighlighted == true) ModConversationAction.UNHIGHLIGHT else ModConversationAction.HIGHLIGHT,
-                                                        getRepository(selectedTabIndex)
-                                                    )
+                                                conversationForActionsSheetState.value = null
+                                            },
+                                            onToggleHighlight = {
+                                                scope.launch {
+                                                    try {
+                                                        val currentPage = selectedTabIndex
+                                                        conversationViewModel.executeModConversationAction(
+                                                            it,
+                                                            if (it.isHighlighted == true) ModConversationAction.UNHIGHLIGHT else ModConversationAction.HIGHLIGHT,
+                                                            getRepository(selectedTabIndex)
+                                                        )
 
-                                                    Toast.makeText(
-                                                        this@ModMailActivity,
-                                                        getString(if (it.isHighlighted == true) R.string.unhighlighted else R.string.highlighted),
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
+                                                        Toast.makeText(
+                                                            this@ModMailActivity,
+                                                            getString(if (it.isHighlighted == true) R.string.unhighlighted else R.string.highlighted),
+                                                            Toast.LENGTH_SHORT
+                                                        ).show()
 
-                                                    it.isHighlighted = it.isHighlighted != true && it.isHighlighted == false
+                                                        it.isHighlighted = it.isHighlighted != true && it.isHighlighted == false
 
-                                                    refreshConversationMessagesTriggers[currentPage].value = !refreshConversationMessagesTriggers[currentPage].value
-                                                } catch (e: Exception) {
-                                                    if (e is CancellationException) {
-                                                        throw e
+                                                        refreshConversationMessagesTriggers[currentPage].value = !refreshConversationMessagesTriggers[currentPage].value
+                                                    } catch (e: Exception) {
+                                                        if (e is CancellationException) {
+                                                            throw e
+                                                        }
+
+                                                        e.printStackTrace()
+
+                                                        Toast.makeText(this@ModMailActivity, e.message?.let { message ->
+                                                            getString(if (it.isHighlighted == true) R.string.unhighlight_failed_with_reason else R.string.highlight_failed_with_reason, message)
+                                                        } ?: getString(if (it.isHighlighted == true) R.string.unhighlight_failed else R.string.highlight_failed), Toast.LENGTH_SHORT).show()
                                                     }
-
-                                                    e.printStackTrace()
-
-                                                    Toast.makeText(this@ModMailActivity, e.message?.let { message ->
-                                                        getString(if (it.isHighlighted == true) R.string.unhighlight_failed_with_reason else R.string.highlight_failed_with_reason, message)
-                                                    } ?: getString(if (it.isHighlighted == true) R.string.unhighlight_failed else R.string.highlight_failed), Toast.LENGTH_SHORT).show()
                                                 }
-                                            }
 
-                                            conversationForActionsSheetState.value = null
-                                        },
-                                        onToggleRead = {
-                                            scope.launch {
-                                                try {
-                                                    conversationViewModel.executeModConversationAction(
-                                                        it,
-                                                        if (it.isRead) ModConversationAction.UNREAD else ModConversationAction.READ,
-                                                        getRepository(selectedTabIndex),
-                                                        true
-                                                    )
+                                                conversationForActionsSheetState.value = null
+                                            },
+                                            onToggleRead = {
+                                                scope.launch {
+                                                    try {
+                                                        conversationViewModel.executeModConversationAction(
+                                                            it,
+                                                            if (it.isRead) ModConversationAction.UNREAD else ModConversationAction.READ,
+                                                            getRepository(selectedTabIndex),
+                                                            true
+                                                        )
 
-                                                    Toast.makeText(
-                                                        this@ModMailActivity,
-                                                        getString(if (it.isRead) R.string.unread else R.string.read),
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
-                                                } catch (e: Exception) {
-                                                    if (e is CancellationException) {
-                                                        throw e
+                                                        Toast.makeText(
+                                                            this@ModMailActivity,
+                                                            getString(if (it.isRead) R.string.unread else R.string.read),
+                                                            Toast.LENGTH_SHORT
+                                                        ).show()
+                                                    } catch (e: Exception) {
+                                                        if (e is CancellationException) {
+                                                            throw e
+                                                        }
+
+                                                        e.printStackTrace()
+
+                                                        Toast.makeText(this@ModMailActivity, e.message?.let { message ->
+                                                            getString(if (it.isRead) R.string.unread_failed_with_reason else R.string.read_failed_with_reason, message)
+                                                        } ?: getString(if (it.isRead) R.string.unread_failed else R.string.read_failed), Toast.LENGTH_SHORT).show()
                                                     }
-
-                                                    e.printStackTrace()
-
-                                                    Toast.makeText(this@ModMailActivity, e.message?.let { message ->
-                                                        getString(if (it.isRead) R.string.unread_failed_with_reason else R.string.read_failed_with_reason, message)
-                                                    } ?: getString(if (it.isRead) R.string.unread_failed else R.string.read_failed), Toast.LENGTH_SHORT).show()
                                                 }
-                                            }
 
-                                            conversationForActionsSheetState.value = null
-                                        },
-                                        onToggleFilter = {
-                                            scope.launch {
-                                                try {
-                                                    val currentPage = selectedTabIndex
-                                                    conversationViewModel.executeModConversationAction(
-                                                        it,
-                                                        if (it.isFiltered) ModConversationAction.UNFILTER else ModConversationAction.FILTER,
-                                                        getRepository(selectedTabIndex)
-                                                    )
+                                                conversationForActionsSheetState.value = null
+                                            },
+                                            onToggleFilter = {
+                                                scope.launch {
+                                                    try {
+                                                        val currentPage = selectedTabIndex
+                                                        conversationViewModel.executeModConversationAction(
+                                                            it,
+                                                            if (it.isFiltered) ModConversationAction.UNFILTER else ModConversationAction.FILTER,
+                                                            getRepository(selectedTabIndex)
+                                                        )
 
-                                                    Toast.makeText(
-                                                        this@ModMailActivity,
-                                                        getString(if (it.isFiltered) R.string.unfiltered else R.string.filtered),
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
+                                                        Toast.makeText(
+                                                            this@ModMailActivity,
+                                                            getString(if (it.isFiltered) R.string.unfiltered else R.string.filtered),
+                                                            Toast.LENGTH_SHORT
+                                                        ).show()
 
-                                                    it.isFiltered = !it.isFiltered
+                                                        it.isFiltered = !it.isFiltered
 
-                                                    refreshConversationMessagesTriggers[currentPage].value = !refreshConversationMessagesTriggers[currentPage].value
-                                                } catch (e: Exception) {
-                                                    if (e is CancellationException) {
-                                                        throw e
+                                                        refreshConversationMessagesTriggers[currentPage].value = !refreshConversationMessagesTriggers[currentPage].value
+                                                    } catch (e: Exception) {
+                                                        if (e is CancellationException) {
+                                                            throw e
+                                                        }
+
+                                                        e.printStackTrace()
+
+                                                        Toast.makeText(this@ModMailActivity, e.message?.let { message ->
+                                                            getString(if (it.isFiltered) R.string.unfilter_failed_with_reason else R.string.filter_failed_with_reason, message)
+                                                        } ?: getString(if (it.isFiltered) R.string.unfilter_failed else R.string.filter_failed), Toast.LENGTH_SHORT).show()
                                                     }
-
-                                                    e.printStackTrace()
-
-                                                    Toast.makeText(this@ModMailActivity, e.message?.let { message ->
-                                                        getString(if (it.isFiltered) R.string.unfilter_failed_with_reason else R.string.filter_failed_with_reason, message)
-                                                    } ?: getString(if (it.isFiltered) R.string.unfilter_failed else R.string.filter_failed), Toast.LENGTH_SHORT).show()
                                                 }
-                                            }
 
-                                            conversationForActionsSheetState.value = null
-                                        }
-                                    )
+                                                conversationForActionsSheetState.value = null
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         } else {
