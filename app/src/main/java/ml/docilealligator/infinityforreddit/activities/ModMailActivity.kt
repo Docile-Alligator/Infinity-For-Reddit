@@ -810,6 +810,7 @@ class ModMailActivity : BaseActivity() {
                             accountName,
                             it,
                             markwon,
+                            null,
                             refreshConversationMessagesTrigger.value,
                             refreshMessagesInConversation = { conversation ->
                                 conversationViewModel.refreshMessagesInConversation(conversation, getRepository(page))

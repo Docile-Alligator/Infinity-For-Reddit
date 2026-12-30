@@ -68,6 +68,7 @@ import com.bumptech.glide.request.RequestOptions
 import io.noties.markwon.Markwon
 import jp.wasabeef.glide.transformations.RoundedCornersTransformation
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.activities.BaseActivity
@@ -111,6 +112,7 @@ import ml.docilealligator.infinityforreddit.user.UserData
 import ml.docilealligator.infinityforreddit.utils.Utils
 import ml.docilealligator.infinityforreddit.utils.bindEditTextWithItemClickListener
 import ml.docilealligator.infinityforreddit.utils.getFormattedTime
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -120,6 +122,7 @@ fun ConversationDetailsView(
     accountName: String,
     conversation: Conversation,
     markwon: Markwon,
+    modMailItemIdToScrollTo: String?,
     refreshConversationMessagesTrigger: Boolean,
     refreshMessagesInConversation: suspend (conversation: Conversation) -> Unit,
     sendMessageInConversation: suspend (
@@ -143,6 +146,13 @@ fun ConversationDetailsView(
     val lazyColumnScrollState = rememberLazyListState()
 
     var isInitial by remember { mutableStateOf(true) }
+
+    var processedModMailItemIdToScrollTo by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+    var highlightedModMailItemId by remember {
+        mutableStateOf<String?>(null)
+    }
 
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -236,6 +246,36 @@ fun ConversationDetailsView(
         refresh()
     }
 
+    LaunchedEffect(modMailItemIdToScrollTo, conversation.modMailItems) {
+        if (modMailItemIdToScrollTo == null) {
+            return@LaunchedEffect
+        }
+
+        if (modMailItemIdToScrollTo == processedModMailItemIdToScrollTo) {
+            return@LaunchedEffect
+        }
+
+        val index = conversation.modMailItems.indexOfFirst {
+            it.id == modMailItemIdToScrollTo
+        }
+
+        if (index < 0) {
+            return@LaunchedEffect
+        }
+
+        processedModMailItemIdToScrollTo = modMailItemIdToScrollTo
+
+        lazyColumnScrollState.scrollToItem(index)
+
+        highlightedModMailItemId = modMailItemIdToScrollTo
+
+        delay(2.seconds)
+
+        if (highlightedModMailItemId == modMailItemIdToScrollTo) {
+            highlightedModMailItemId = null
+        }
+    }
+
     Column(
         modifier = modifier
     ) {
@@ -271,13 +311,15 @@ fun ConversationDetailsView(
                             MessageView(
                                 conversation,
                                 conversation.modMailItems[index] as ModMessage,
-                                markwon
+                                markwon,
+                                highlightedModMailItemId == conversation.modMailItems[index].id
                             )
                         }
                         is ModAction -> {
                             ModActionView(
                                 conversation,
-                                conversation.modMailItems[index] as ModAction
+                                conversation.modMailItems[index] as ModAction,
+                                highlightedModMailItemId == conversation.modMailItems[index].id
                             )
                         }
                     }
@@ -447,7 +489,12 @@ fun ConversationDetailsView(
 }
 
 @Composable
-fun MessageView(conversation: Conversation, message: ModMessage, markwon: Markwon) {
+fun MessageView(
+    conversation: Conversation,
+    message: ModMessage,
+    markwon: Markwon,
+    isHighlighted: Boolean
+) {
     val context = LocalContext.current
 
     val markwonAdapter = remember {
@@ -457,6 +504,7 @@ fun MessageView(conversation: Conversation, message: ModMessage, markwon: Markwo
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .background(if (isHighlighted) Color(LocalAppTheme.current.unreadMessageBackgroundColor) else Color.Transparent)
             .padding(top = 16.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
@@ -565,12 +613,17 @@ fun MessageView(conversation: Conversation, message: ModMessage, markwon: Markwo
 }
 
 @Composable
-fun ModActionView(conversation: Conversation, modAction: ModAction) {
+fun ModActionView(
+    conversation: Conversation,
+    modAction: ModAction,
+    isHighlighted: Boolean
+) {
     val context = LocalContext.current
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .background(if (isHighlighted) Color(LocalAppTheme.current.unreadMessageBackgroundColor) else Color.Transparent)
             .padding(top = 16.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {

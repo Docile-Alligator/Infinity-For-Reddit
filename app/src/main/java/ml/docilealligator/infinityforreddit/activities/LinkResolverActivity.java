@@ -307,13 +307,13 @@ public class LinkResolverActivity extends AppCompatActivity {
                                     }
                                 });
                             } else if ((segments.size() == 3 || segments.size() == 4) && segments.get(0).equals("mail")) {
-                                // segments.get(1) will be one of ModMailState. It might also be perma.
                                 String modMailId = segments.get(2);
                                 String messageId = segments.size() == 4 ? segments.get(3) : null;
                                 ModMailSingleConversationActivity.Companion.startModMailSingleConversationActivity(
                                         this, modMailId, messageId
                                 );
                             } else if (segments.size() == 2 && segments.get(0).equals("mail")) {
+                                // segments.get(1) will be one of ModMailState. It might also be perma.
                                 startActivity(
                                         ModMailActivity.Companion.getModMailActivityIntent(
                                                 this, segments.get(1), null

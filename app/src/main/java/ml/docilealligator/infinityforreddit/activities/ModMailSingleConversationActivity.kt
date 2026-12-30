@@ -342,6 +342,7 @@ class ModMailSingleConversationActivity : BaseActivity() {
                                 accountName,
                                 it,
                                 markwon,
+                                modMailMessageId,
                                 refreshConversationMessagesTrigger,
                                 refreshMessagesInConversation = { conversation ->
                                     viewModel.refreshMessagesInConversation(conversation)
