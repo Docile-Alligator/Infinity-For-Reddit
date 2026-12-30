@@ -111,6 +111,7 @@ import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.account.Account
 import ml.docilealligator.infinityforreddit.activities.CreateModMailConversationActivity.Companion.startCreateModMailConversationActivity
 import ml.docilealligator.infinityforreddit.bottomsheetfragments.UrlMenuBottomSheetFragment
+import ml.docilealligator.infinityforreddit.composescreens.ConversationActionsSheet
 import ml.docilealligator.infinityforreddit.composescreens.ConversationDetailsView
 import ml.docilealligator.infinityforreddit.composescreens.ConversationInfoSheet
 import ml.docilealligator.infinityforreddit.composescreens.ModMailBanUserSheetContent
@@ -129,7 +130,6 @@ import ml.docilealligator.infinityforreddit.customviews.compose.CustomScaffold
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomSpinner
 import ml.docilealligator.infinityforreddit.customviews.compose.CustomSwitch
 import ml.docilealligator.infinityforreddit.customviews.compose.EmptyPage
-import ml.docilealligator.infinityforreddit.customviews.compose.IconTextRowButton
 import ml.docilealligator.infinityforreddit.customviews.compose.LocalAppTheme
 import ml.docilealligator.infinityforreddit.customviews.compose.LocalTypography
 import ml.docilealligator.infinityforreddit.customviews.compose.ModalBottomSheetLoadingPlaceholder
@@ -305,6 +305,8 @@ class ModMailActivity : BaseActivity() {
 
                     var showSelectSubredditsSheet by remember { mutableStateOf(false) }
 
+                    val conversationForActionsSheetState = remember { mutableStateOf<Conversation?>(null) }
+
                     fun getNavigator(page: Int): ThreePaneScaffoldNavigator<Conversation> {
                         return when(page) {
                             0 -> unreadNavigator
@@ -378,7 +380,7 @@ class ModMailActivity : BaseActivity() {
                                         }
                                     )
 
-                                    if (getNavigator(selectedTabIndex).currentDestination?.contentKey != null) {
+                                    getNavigator(selectedTabIndex).currentDestination?.contentKey?.let {
                                         DropdownMenuItem(
                                             text = {
                                                 PrimaryText(
@@ -412,6 +414,18 @@ class ModMailActivity : BaseActivity() {
                                             onClick = {
                                                 isToolbarMenuOpen = false
                                                 showUserInfoStates[selectedTabIndex].value = true
+                                            }
+                                        )
+
+                                        DropdownMenuItem(
+                                            text = {
+                                                PrimaryText(
+                                                    R.string.action_conversation_mod_action
+                                                )
+                                            },
+                                            onClick = {
+                                                isToolbarMenuOpen = false
+                                                conversationForActionsSheetState.value = it
                                             }
                                         )
 
@@ -520,6 +534,7 @@ class ModMailActivity : BaseActivity() {
                                         showUserActions[page],
                                         showUserInfoStates[page],
                                         showConversationInfoStates[page],
+                                        conversationForActionsSheetState,
                                         getNavigator(page),
                                         innerPadding.calculateBottomPadding()
                                     )
@@ -661,6 +676,145 @@ class ModMailActivity : BaseActivity() {
                                         conversationViewModel.changeSubreddits()
                                     }
                                 }
+                            } else if (conversationForActionsSheetState.value != null) {
+                                conversationForActionsSheetState.value?.let {
+                                    ConversationActionsSheet(
+                                        conversation = it,
+                                        onDismissRequest = { conversationForActionsSheetState.value = null },
+                                        onToggleArchive = {
+                                            scope.launch {
+                                                try {
+                                                    val currentPage = selectedTabIndex
+                                                    conversationViewModel.executeModConversationAction(
+                                                        it,
+                                                        if (it.isArchived) ModConversationAction.UNARCHIVE else ModConversationAction.ARCHIVE,
+                                                        getRepository(selectedTabIndex)
+                                                    )
+
+                                                    Toast.makeText(
+                                                        this@ModMailActivity,
+                                                        getString(if (it.isArchived) R.string.unarchived else R.string.archived),
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+
+                                                    it.isArchived = !it.isArchived
+
+                                                    refreshConversationMessagesTriggers[currentPage].value = !refreshConversationMessagesTriggers[currentPage].value
+                                                } catch (e: Exception) {
+                                                    if (e is CancellationException) {
+                                                        throw e
+                                                    }
+
+                                                    e.printStackTrace()
+
+                                                    Toast.makeText(this@ModMailActivity, e.message?.let { message ->
+                                                        getString(if (it.isArchived) R.string.unarchive_failed_with_reason else R.string.archive_failed_with_reason, message)
+                                                    } ?: getString(if (it.isArchived) R.string.unarchive_failed else R.string.archive_failed), Toast.LENGTH_SHORT).show()
+                                                }
+                                            }
+
+                                            conversationForActionsSheetState.value = null
+                                        },
+                                        onToggleHighlight = {
+                                            scope.launch {
+                                                try {
+                                                    val currentPage = selectedTabIndex
+                                                    conversationViewModel.executeModConversationAction(
+                                                        it,
+                                                        if (it.isHighlighted == true) ModConversationAction.UNHIGHLIGHT else ModConversationAction.HIGHLIGHT,
+                                                        getRepository(selectedTabIndex)
+                                                    )
+
+                                                    Toast.makeText(
+                                                        this@ModMailActivity,
+                                                        getString(if (it.isHighlighted == true) R.string.unhighlighted else R.string.highlighted),
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+
+                                                    it.isHighlighted = it.isHighlighted != true && it.isHighlighted == false
+
+                                                    refreshConversationMessagesTriggers[currentPage].value = !refreshConversationMessagesTriggers[currentPage].value
+                                                } catch (e: Exception) {
+                                                    if (e is CancellationException) {
+                                                        throw e
+                                                    }
+
+                                                    e.printStackTrace()
+
+                                                    Toast.makeText(this@ModMailActivity, e.message?.let { message ->
+                                                        getString(if (it.isHighlighted == true) R.string.unhighlight_failed_with_reason else R.string.highlight_failed_with_reason, message)
+                                                    } ?: getString(if (it.isHighlighted == true) R.string.unhighlight_failed else R.string.highlight_failed), Toast.LENGTH_SHORT).show()
+                                                }
+                                            }
+
+                                            conversationForActionsSheetState.value = null
+                                        },
+                                        onToggleRead = {
+                                            scope.launch {
+                                                try {
+                                                    conversationViewModel.executeModConversationAction(
+                                                        it,
+                                                        if (it.isRead) ModConversationAction.UNREAD else ModConversationAction.READ,
+                                                        getRepository(selectedTabIndex),
+                                                        true
+                                                    )
+
+                                                    Toast.makeText(
+                                                        this@ModMailActivity,
+                                                        getString(if (it.isRead) R.string.unread else R.string.read),
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                } catch (e: Exception) {
+                                                    if (e is CancellationException) {
+                                                        throw e
+                                                    }
+
+                                                    e.printStackTrace()
+
+                                                    Toast.makeText(this@ModMailActivity, e.message?.let { message ->
+                                                        getString(if (it.isRead) R.string.unread_failed_with_reason else R.string.read_failed_with_reason, message)
+                                                    } ?: getString(if (it.isRead) R.string.unread_failed else R.string.read_failed), Toast.LENGTH_SHORT).show()
+                                                }
+                                            }
+
+                                            conversationForActionsSheetState.value = null
+                                        },
+                                        onToggleFilter = {
+                                            scope.launch {
+                                                try {
+                                                    val currentPage = selectedTabIndex
+                                                    conversationViewModel.executeModConversationAction(
+                                                        it,
+                                                        if (it.isFiltered) ModConversationAction.UNFILTER else ModConversationAction.FILTER,
+                                                        getRepository(selectedTabIndex)
+                                                    )
+
+                                                    Toast.makeText(
+                                                        this@ModMailActivity,
+                                                        getString(if (it.isFiltered) R.string.unfiltered else R.string.filtered),
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+
+                                                    it.isFiltered = !it.isFiltered
+
+                                                    refreshConversationMessagesTriggers[currentPage].value = !refreshConversationMessagesTriggers[currentPage].value
+                                                } catch (e: Exception) {
+                                                    if (e is CancellationException) {
+                                                        throw e
+                                                    }
+
+                                                    e.printStackTrace()
+
+                                                    Toast.makeText(this@ModMailActivity, e.message?.let { message ->
+                                                        getString(if (it.isFiltered) R.string.unfilter_failed_with_reason else R.string.filter_failed_with_reason, message)
+                                                    } ?: getString(if (it.isFiltered) R.string.unfilter_failed else R.string.filter_failed), Toast.LENGTH_SHORT).show()
+                                                }
+                                            }
+
+                                            conversationForActionsSheetState.value = null
+                                        }
+                                    )
+                                }
                             }
                         } else {
                             EmptyPage()
@@ -689,6 +843,7 @@ class ModMailActivity : BaseActivity() {
         showUserActions: MutableState<Boolean>,
         showUserInfo: MutableState<Boolean>,
         showConversationInfo: MutableState<Boolean>,
+        conversationForActionsSheet: MutableState<Conversation?>,
         navigator: ThreePaneScaffoldNavigator<Conversation>,
         innerBottomPadding: Dp
     ) {
@@ -708,7 +863,6 @@ class ModMailActivity : BaseActivity() {
             }
         }
 
-        var conversationForOptionsSheet by remember { mutableStateOf<Conversation?>(null) }
         val showBanBottomSheet = remember { mutableStateOf(false) }
         val showMuteBottomSheet = remember { mutableStateOf(false) }
 
@@ -794,7 +948,7 @@ class ModMailActivity : BaseActivity() {
                             conversationViewModel.loadNextPage(getRepository(page))
                         },
                         onConversationLongClick = { conversation ->
-                            conversationForOptionsSheet = conversation
+                            conversationForActionsSheet.value = conversation
                         }
                     )
                 }
@@ -1105,162 +1259,6 @@ class ModMailActivity : BaseActivity() {
                         )
                     } ?: run {
                         ModalBottomSheetLoadingPlaceholder()
-                    }
-                }
-            }
-        } else if (conversationForOptionsSheet != null) {
-            CustomModalBottomSheet(onDismissRequest = { conversationForOptionsSheet = null }) {
-                conversationForOptionsSheet?.let {
-                    it.subject?.let { subject ->
-                        PrimaryText(
-                            subject,
-                            modifier = Modifier.padding(16.dp),
-                            fontSize = LocalTypography.current.fontSize.size18,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    IconTextRowButton(
-                        modifier = Modifier.fillMaxWidth(),
-                        text = stringResource(if (it.isArchived) R.string.unarchive else R.string.archive),
-                        drawableResource = if (it.isArchived) R.drawable.ic_unarchive_rounded_24dp else R.drawable.ic_archive_rounded_24dp
-                    ) {
-                        scope.launch {
-                            try {
-                                conversationViewModel.executeModConversationAction(
-                                    it,
-                                    if (it.isArchived) ModConversationAction.UNARCHIVE else ModConversationAction.ARCHIVE,
-                                    getRepository(page)
-                                )
-
-                                Toast.makeText(
-                                    this@ModMailActivity,
-                                    getString(if (it.isArchived) R.string.unarchived else R.string.archived),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-
-                                it.isArchived = !it.isArchived
-                            } catch (e: Exception) {
-                                if (e is CancellationException) {
-                                    throw e
-                                }
-
-                                e.printStackTrace()
-
-                                Toast.makeText(this@ModMailActivity, e.message?.let { message ->
-                                    getString(if (it.isArchived) R.string.unarchive_failed_with_reason else R.string.archive_failed_with_reason, message)
-                                } ?: getString(if (it.isArchived) R.string.unarchive_failed else R.string.archive_failed), Toast.LENGTH_SHORT).show()
-                            }
-                        }
-
-                        conversationForOptionsSheet = null
-                    }
-
-                    IconTextRowButton(
-                        modifier = Modifier.fillMaxWidth(),
-                        text = stringResource(if (it.isHighlighted == true) R.string.unhighlight else R.string.highlight),
-                        drawableResource = if (it.isHighlighted == true) R.drawable.ic_unhighlight_rounded_24dp else R.drawable.ic_highlight_rounded_24dp
-                    ) {
-                        scope.launch {
-                            try {
-                                conversationViewModel.executeModConversationAction(
-                                    it,
-                                    if (it.isHighlighted == true) ModConversationAction.UNHIGHLIGHT else ModConversationAction.HIGHLIGHT,
-                                    getRepository(page)
-                                )
-
-                                Toast.makeText(
-                                    this@ModMailActivity,
-                                    getString(if (it.isHighlighted == true) R.string.unhighlighted else R.string.highlighted),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-
-                                it.isHighlighted = it.isHighlighted != true && it.isHighlighted == false
-                            } catch (e: Exception) {
-                                if (e is CancellationException) {
-                                    throw e
-                                }
-
-                                e.printStackTrace()
-
-                                Toast.makeText(this@ModMailActivity, e.message?.let { message ->
-                                    getString(if (it.isHighlighted == true) R.string.unhighlight_failed_with_reason else R.string.highlight_failed_with_reason, message)
-                                } ?: getString(if (it.isHighlighted == true) R.string.unhighlight_failed else R.string.highlight_failed), Toast.LENGTH_SHORT).show()
-                            }
-                        }
-
-                        conversationForOptionsSheet = null
-                    }
-
-                    IconTextRowButton(
-                        modifier = Modifier.fillMaxWidth(),
-                        text = stringResource(if (it.isRead) R.string.unread else R.string.read),
-                        drawableResource = if (it.isRead) R.drawable.ic_unread_rounded_24dp else R.drawable.ic_read_rounded_24dp
-                    ) {
-                        scope.launch {
-                            try {
-                                conversationViewModel.executeModConversationAction(
-                                    it,
-                                    if (it.isRead) ModConversationAction.UNREAD else ModConversationAction.READ,
-                                    getRepository(page),
-                                    true
-                                )
-
-                                Toast.makeText(
-                                    this@ModMailActivity,
-                                    getString(if (it.isRead) R.string.unread else R.string.read),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            } catch (e: Exception) {
-                                if (e is CancellationException) {
-                                    throw e
-                                }
-
-                                e.printStackTrace()
-
-                                Toast.makeText(this@ModMailActivity, e.message?.let { message ->
-                                    getString(if (it.isRead) R.string.unread_failed_with_reason else R.string.read_failed_with_reason, message)
-                                } ?: getString(if (it.isRead) R.string.unread_failed else R.string.read_failed), Toast.LENGTH_SHORT).show()
-                            }
-                        }
-
-                        conversationForOptionsSheet = null
-                    }
-
-                    IconTextRowButton(
-                        modifier = Modifier.fillMaxWidth(),
-                        text = stringResource(if (it.isFiltered) R.string.unfilter else R.string.filter),
-                        drawableResource = if (it.isFiltered) R.drawable.ic_unfilter_rounded_24dp else R.drawable.ic_filter_day_night_24dp
-                    ) {
-                        scope.launch {
-                            try {
-                                conversationViewModel.executeModConversationAction(
-                                    it,
-                                    if (it.isFiltered) ModConversationAction.UNFILTER else ModConversationAction.FILTER,
-                                    getRepository(page)
-                                )
-
-                                Toast.makeText(
-                                    this@ModMailActivity,
-                                    getString(if (it.isFiltered) R.string.unfiltered else R.string.filtered),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-
-                                it.isFiltered = !it.isFiltered
-                            } catch (e: Exception) {
-                                if (e is CancellationException) {
-                                    throw e
-                                }
-
-                                e.printStackTrace()
-
-                                Toast.makeText(this@ModMailActivity, e.message?.let { message ->
-                                    getString(if (it.isFiltered) R.string.unfilter_failed_with_reason else R.string.filter_failed_with_reason, message)
-                                } ?: getString(if (it.isFiltered) R.string.unfilter_failed else R.string.filter_failed), Toast.LENGTH_SHORT).show()
-                            }
-                        }
-
-                        conversationForOptionsSheet = null
                     }
                 }
             }
