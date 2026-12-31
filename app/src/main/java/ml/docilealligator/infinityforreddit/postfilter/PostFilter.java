@@ -4,6 +4,7 @@ import android.os.Parcel;
 import android.os.Parcelable;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.Ignore;
@@ -134,6 +135,10 @@ public class PostFilter implements Parcelable {
     };
 
     public static boolean isPostAllowed(Post post, PostFilter postFilter) {
+        return isPostAllowed(post, postFilter, null);
+    }
+
+    public static boolean isPostAllowed(Post post, PostFilter postFilter, @Nullable String flairText) {
         if (postFilter == null || post == null) {
             return true;
         }
@@ -293,7 +298,7 @@ public class PostFilter implements Parcelable {
         if (postFilter.excludeFlairs != null && !postFilter.excludeFlairs.equals("")) {
             String[] flairs = postFilter.excludeFlairs.split(",", 0);
             for (String f : flairs) {
-                if (!f.trim().equals("") && post.getFlair().equalsIgnoreCase(f.trim())) {
+                if (matchesFlair(f.trim(), post, flairText)) {
                     return false;
                 }
             }
@@ -330,7 +335,7 @@ public class PostFilter implements Parcelable {
                     if (flair.equals("") && i == flairs.length - 1) {
                        return false;
                     }
-                    if (!flair.equals("") && post.getFlair().equalsIgnoreCase(flair)) {
+                    if (matchesFlair(flair, post, flairText)) {
                         match = true;
                         break;
                     }
@@ -341,6 +346,15 @@ public class PostFilter implements Parcelable {
         }
 
         return true;
+    }
+
+    public boolean hasFlairFilter() {
+        return (excludeFlairs != null && !excludeFlairs.isEmpty()) || (containFlairs != null && !containFlairs.isEmpty());
+    }
+
+    private static boolean matchesFlair(String filter, Post post, @Nullable String flairText) {
+        // Filters created from a post can contain its full display markup.
+        return !filter.isEmpty() && (filter.equalsIgnoreCase(post.getFlair()) || filter.equalsIgnoreCase(flairText));
     }
 
     public static PostFilter mergePostFilter(List<PostFilter> postFilterList) {

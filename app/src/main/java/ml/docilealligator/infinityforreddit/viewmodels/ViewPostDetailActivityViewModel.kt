@@ -272,11 +272,9 @@ class ViewPostDetailActivityViewModel(
                         continue
                     }
                     val data = allPostsData.getJSONObject(i).getJSONObject(JSONUtils.DATA_KEY)
-                    val post = ParsePost.parseBasicData(data)
-                    if (PostFilter.isPostAllowed(post, postFilter)) {
-                        newPosts.add(post)
-                        newPostsIds.add(post.id)
-                    }
+                    val post = ParsePost.parseFilteredPost(data, postFilter) ?: continue
+                    newPosts.add(post)
+                    newPostsIds.add(post.id)
                 } catch (e: JSONException) {
                     e.printStackTrace()
                 }
