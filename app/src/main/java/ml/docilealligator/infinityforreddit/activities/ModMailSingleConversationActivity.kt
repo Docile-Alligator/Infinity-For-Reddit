@@ -48,7 +48,7 @@ import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
 import ml.docilealligator.infinityforreddit.account.Account
 import ml.docilealligator.infinityforreddit.bottomsheetfragments.UrlMenuBottomSheetFragment
-import ml.docilealligator.infinityforreddit.composescreens.ConversationActionsSheetContent
+import ml.docilealligator.infinityforreddit.composescreens.ConversationActionsSheet
 import ml.docilealligator.infinityforreddit.composescreens.ConversationDetailsView
 import ml.docilealligator.infinityforreddit.composescreens.ConversationInfoSheet
 import ml.docilealligator.infinityforreddit.composescreens.ModMailBanUserSheetContent
@@ -408,136 +408,135 @@ class ModMailSingleConversationActivity : BaseActivity() {
                                 )
                             }
                         } else if (showConversationActionsBottomSheet) {
-                            CustomModalBottomSheet(onDismissRequest = { showConversationActionsBottomSheet = false }) {
-                                conversation?.let {
-                                    ConversationActionsSheetContent(
-                                        conversation = it,
-                                        onToggleArchive = {
-                                            scope.launch {
-                                                try {
-                                                    viewModel.executeModConversationAction(
-                                                        it,
-                                                        if (it.isArchived) ModConversationAction.UNARCHIVE else ModConversationAction.ARCHIVE,
-                                                    )
+                            conversation?.let {
+                                ConversationActionsSheet(
+                                    conversation = it,
+                                    onDismissRequest = { showConversationActionsBottomSheet = false },
+                                    onToggleArchive = {
+                                        scope.launch {
+                                            try {
+                                                viewModel.executeModConversationAction(
+                                                    it,
+                                                    if (it.isArchived) ModConversationAction.UNARCHIVE else ModConversationAction.ARCHIVE,
+                                                )
 
-                                                    Toast.makeText(
-                                                        this@ModMailSingleConversationActivity,
-                                                        getString(if (it.isArchived) R.string.unarchived else R.string.archived),
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
+                                                Toast.makeText(
+                                                    this@ModMailSingleConversationActivity,
+                                                    getString(if (it.isArchived) R.string.unarchived else R.string.archived),
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
 
-                                                    it.isArchived = !it.isArchived
+                                                it.isArchived = !it.isArchived
 
-                                                    refreshConversationMessagesTrigger = !refreshConversationMessagesTrigger
-                                                } catch (e: Exception) {
-                                                    if (e is CancellationException) {
-                                                        throw e
-                                                    }
-
-                                                    e.printStackTrace()
-
-                                                    Toast.makeText(this@ModMailSingleConversationActivity, e.message?.let { message ->
-                                                        getString(if (it.isArchived) R.string.unarchive_failed_with_reason else R.string.archive_failed_with_reason, message)
-                                                    } ?: getString(if (it.isArchived) R.string.unarchive_failed else R.string.archive_failed), Toast.LENGTH_SHORT).show()
+                                                refreshConversationMessagesTrigger = !refreshConversationMessagesTrigger
+                                            } catch (e: Exception) {
+                                                if (e is CancellationException) {
+                                                    throw e
                                                 }
+
+                                                e.printStackTrace()
+
+                                                Toast.makeText(this@ModMailSingleConversationActivity, e.message?.let { message ->
+                                                    getString(if (it.isArchived) R.string.unarchive_failed_with_reason else R.string.archive_failed_with_reason, message)
+                                                } ?: getString(if (it.isArchived) R.string.unarchive_failed else R.string.archive_failed), Toast.LENGTH_SHORT).show()
                                             }
-
-                                            showConversationActionsBottomSheet = false
-                                        },
-                                        onToggleHighlight = {
-                                            scope.launch {
-                                                try {
-                                                    viewModel.executeModConversationAction(
-                                                        it,
-                                                        if (it.isHighlighted == true) ModConversationAction.UNHIGHLIGHT else ModConversationAction.HIGHLIGHT
-                                                    )
-
-                                                    Toast.makeText(
-                                                        this@ModMailSingleConversationActivity,
-                                                        getString(if (it.isHighlighted == true) R.string.unhighlighted else R.string.highlighted),
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
-
-                                                    it.isHighlighted = it.isHighlighted != true && it.isHighlighted == false
-
-                                                    refreshConversationMessagesTrigger = !refreshConversationMessagesTrigger
-                                                } catch (e: Exception) {
-                                                    if (e is CancellationException) {
-                                                        throw e
-                                                    }
-
-                                                    e.printStackTrace()
-
-                                                    Toast.makeText(this@ModMailSingleConversationActivity, e.message?.let { message ->
-                                                        getString(if (it.isHighlighted == true) R.string.unhighlight_failed_with_reason else R.string.highlight_failed_with_reason, message)
-                                                    } ?: getString(if (it.isHighlighted == true) R.string.unhighlight_failed else R.string.highlight_failed), Toast.LENGTH_SHORT).show()
-                                                }
-                                            }
-
-                                            showConversationActionsBottomSheet = false
-                                        },
-                                        onToggleRead = {
-                                            scope.launch {
-                                                try {
-                                                    viewModel.executeModConversationAction(
-                                                        it,
-                                                        if (it.isRead) ModConversationAction.UNREAD else ModConversationAction.READ
-                                                    )
-
-                                                    Toast.makeText(
-                                                        this@ModMailSingleConversationActivity,
-                                                        getString(if (it.isRead) R.string.unread else R.string.read),
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
-                                                } catch (e: Exception) {
-                                                    if (e is CancellationException) {
-                                                        throw e
-                                                    }
-
-                                                    e.printStackTrace()
-
-                                                    Toast.makeText(this@ModMailSingleConversationActivity, e.message?.let { message ->
-                                                        getString(if (it.isRead) R.string.unread_failed_with_reason else R.string.read_failed_with_reason, message)
-                                                    } ?: getString(if (it.isRead) R.string.unread_failed else R.string.read_failed), Toast.LENGTH_SHORT).show()
-                                                }
-                                            }
-
-                                            showConversationActionsBottomSheet = false
-                                        },
-                                        onToggleFilter = {
-                                            scope.launch {
-                                                try {
-                                                    viewModel.executeModConversationAction(
-                                                        it,
-                                                        if (it.isFiltered) ModConversationAction.UNFILTER else ModConversationAction.FILTER
-                                                    )
-
-                                                    Toast.makeText(
-                                                        this@ModMailSingleConversationActivity,
-                                                        getString(if (it.isFiltered) R.string.unfiltered else R.string.filtered),
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
-
-                                                    it.isFiltered = !it.isFiltered
-
-                                                    refreshConversationMessagesTrigger = !refreshConversationMessagesTrigger
-                                                } catch (e: Exception) {
-                                                    if (e is CancellationException) {
-                                                        throw e
-                                                    }
-
-                                                    e.printStackTrace()
-
-                                                    Toast.makeText(this@ModMailSingleConversationActivity, e.message?.let { message ->
-                                                        getString(if (it.isFiltered) R.string.unfilter_failed_with_reason else R.string.filter_failed_with_reason, message)
-                                                    } ?: getString(if (it.isFiltered) R.string.unfilter_failed else R.string.filter_failed), Toast.LENGTH_SHORT).show()
-                                                }
-                                            }
-
-                                            showConversationActionsBottomSheet = false
                                         }
-                                    )
-                                }
+
+                                        showConversationActionsBottomSheet = false
+                                    },
+                                    onToggleHighlight = {
+                                        scope.launch {
+                                            try {
+                                                viewModel.executeModConversationAction(
+                                                    it,
+                                                    if (it.isHighlighted == true) ModConversationAction.UNHIGHLIGHT else ModConversationAction.HIGHLIGHT
+                                                )
+
+                                                Toast.makeText(
+                                                    this@ModMailSingleConversationActivity,
+                                                    getString(if (it.isHighlighted == true) R.string.unhighlighted else R.string.highlighted),
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+
+                                                it.isHighlighted = it.isHighlighted != true && it.isHighlighted == false
+
+                                                refreshConversationMessagesTrigger = !refreshConversationMessagesTrigger
+                                            } catch (e: Exception) {
+                                                if (e is CancellationException) {
+                                                    throw e
+                                                }
+
+                                                e.printStackTrace()
+
+                                                Toast.makeText(this@ModMailSingleConversationActivity, e.message?.let { message ->
+                                                    getString(if (it.isHighlighted == true) R.string.unhighlight_failed_with_reason else R.string.highlight_failed_with_reason, message)
+                                                } ?: getString(if (it.isHighlighted == true) R.string.unhighlight_failed else R.string.highlight_failed), Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+
+                                        showConversationActionsBottomSheet = false
+                                    },
+                                    onToggleRead = {
+                                        scope.launch {
+                                            try {
+                                                viewModel.executeModConversationAction(
+                                                    it,
+                                                    if (it.isRead) ModConversationAction.UNREAD else ModConversationAction.READ
+                                                )
+
+                                                Toast.makeText(
+                                                    this@ModMailSingleConversationActivity,
+                                                    getString(if (it.isRead) R.string.unread else R.string.read),
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            } catch (e: Exception) {
+                                                if (e is CancellationException) {
+                                                    throw e
+                                                }
+
+                                                e.printStackTrace()
+
+                                                Toast.makeText(this@ModMailSingleConversationActivity, e.message?.let { message ->
+                                                    getString(if (it.isRead) R.string.unread_failed_with_reason else R.string.read_failed_with_reason, message)
+                                                } ?: getString(if (it.isRead) R.string.unread_failed else R.string.read_failed), Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+
+                                        showConversationActionsBottomSheet = false
+                                    },
+                                    onToggleFilter = {
+                                        scope.launch {
+                                            try {
+                                                viewModel.executeModConversationAction(
+                                                    it,
+                                                    if (it.isFiltered) ModConversationAction.UNFILTER else ModConversationAction.FILTER
+                                                )
+
+                                                Toast.makeText(
+                                                    this@ModMailSingleConversationActivity,
+                                                    getString(if (it.isFiltered) R.string.unfiltered else R.string.filtered),
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+
+                                                it.isFiltered = !it.isFiltered
+
+                                                refreshConversationMessagesTrigger = !refreshConversationMessagesTrigger
+                                            } catch (e: Exception) {
+                                                if (e is CancellationException) {
+                                                    throw e
+                                                }
+
+                                                e.printStackTrace()
+
+                                                Toast.makeText(this@ModMailSingleConversationActivity, e.message?.let { message ->
+                                                    getString(if (it.isFiltered) R.string.unfilter_failed_with_reason else R.string.filter_failed_with_reason, message)
+                                                } ?: getString(if (it.isFiltered) R.string.unfilter_failed else R.string.filter_failed), Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+
+                                        showConversationActionsBottomSheet = false
+                                    }
+                                )
                             }
                         } else if (showBanBottomSheet.value) {
                             CustomModalBottomSheet(onDismissRequest = { showBanBottomSheet.value = false }) {

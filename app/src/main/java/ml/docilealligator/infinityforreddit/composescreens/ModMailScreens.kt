@@ -1425,52 +1425,56 @@ fun ConversationInfoSheet(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ConversationActionsSheetContent(
+fun ConversationActionsSheet(
     conversation: Conversation,
+    onDismissRequest: () -> Unit,
     onToggleArchive: () -> Unit,
     onToggleHighlight: () -> Unit,
     onToggleRead: () -> Unit,
     onToggleFilter: () -> Unit
 ) {
-    conversation.subject?.let { subject ->
-        PrimaryText(
-            subject,
-            modifier = Modifier.padding(16.dp),
-            fontSize = LocalTypography.current.fontSize.size18,
-            fontWeight = FontWeight.Bold
-        )
-    }
+    CustomModalBottomSheet(onDismissRequest = onDismissRequest) {
+        conversation.subject?.let { subject ->
+            PrimaryText(
+                subject,
+                modifier = Modifier.padding(16.dp),
+                fontSize = LocalTypography.current.fontSize.size18,
+                fontWeight = FontWeight.Bold
+            )
+        }
 
-    IconTextRowButton(
-        modifier = Modifier.fillMaxWidth(),
-        text = stringResource(if (conversation.isArchived) R.string.unarchive else R.string.archive),
-        drawableResource = if (conversation.isArchived) R.drawable.ic_unarchive_rounded_24dp else R.drawable.ic_archive_rounded_24dp
-    ) {
-        onToggleArchive()
-    }
+        IconTextRowButton(
+            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(if (conversation.isArchived) R.string.unarchive else R.string.archive),
+            drawableResource = if (conversation.isArchived) R.drawable.ic_unarchive_rounded_24dp else R.drawable.ic_archive_rounded_24dp
+        ) {
+            onToggleArchive()
+        }
 
-    IconTextRowButton(
-        modifier = Modifier.fillMaxWidth(),
-        text = stringResource(if (conversation.isHighlighted == true) R.string.unhighlight else R.string.highlight),
-        drawableResource = if (conversation.isHighlighted == true) R.drawable.ic_unhighlight_rounded_24dp else R.drawable.ic_highlight_rounded_24dp
-    ) {
-        onToggleHighlight()
-    }
+        IconTextRowButton(
+            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(if (conversation.isHighlighted == true) R.string.unhighlight else R.string.highlight),
+            drawableResource = if (conversation.isHighlighted == true) R.drawable.ic_unhighlight_rounded_24dp else R.drawable.ic_highlight_rounded_24dp
+        ) {
+            onToggleHighlight()
+        }
 
-    IconTextRowButton(
-        modifier = Modifier.fillMaxWidth(),
-        text = stringResource(if (conversation.isRead) R.string.unread else R.string.read),
-        drawableResource = if (conversation.isRead) R.drawable.ic_unread_rounded_24dp else R.drawable.ic_read_rounded_24dp
-    ) {
-        onToggleRead()
-    }
+        IconTextRowButton(
+            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(if (conversation.isRead) R.string.unread else R.string.read),
+            drawableResource = if (conversation.isRead) R.drawable.ic_unread_rounded_24dp else R.drawable.ic_read_rounded_24dp
+        ) {
+            onToggleRead()
+        }
 
-    IconTextRowButton(
-        modifier = Modifier.fillMaxWidth(),
-        text = stringResource(if (conversation.isFiltered) R.string.unfilter else R.string.filter),
-        drawableResource = if (conversation.isFiltered) R.drawable.ic_unfilter_rounded_24dp else R.drawable.ic_filter_day_night_24dp
-    ) {
-        onToggleFilter()
+        IconTextRowButton(
+            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(if (conversation.isFiltered) R.string.unfilter else R.string.filter),
+            drawableResource = if (conversation.isFiltered) R.drawable.ic_unfilter_rounded_24dp else R.drawable.ic_filter_day_night_24dp
+        ) {
+            onToggleFilter()
+        }
     }
 }
